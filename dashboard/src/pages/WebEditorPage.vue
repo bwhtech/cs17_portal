@@ -124,14 +124,22 @@
 
 				<div class="flex min-w-0 flex-col max-lg:h-[36rem] max-lg:shrink-0 lg:flex-1">
 					<div
-						class="flex min-h-10 shrink-0 items-center border-b border-outline-gray-1 px-4 text-sm text-ink-gray-5"
+						class="flex min-h-10 shrink-0 items-center gap-2 border-b border-outline-gray-1 py-1.5 pl-4 pr-3 text-sm text-ink-gray-5"
 					>
-						<span class="truncate">
+						<span class="min-w-0 flex-1 truncate">
 							{{ previewPage ? `Preview of ${previewPage}` : 'Preview' }}
 						</span>
+						<Button
+							v-if="previewPage && canFullScreen"
+							variant="ghost"
+							icon-left="lucide-maximize"
+							label="Full screen"
+							@click="preview?.showFullScreen()"
+						/>
 					</div>
 					<WebPreview
 						v-if="previewPage"
+						ref="preview"
 						v-model:page="previewPage"
 						class="min-h-0 flex-1"
 						:files="previewFiles"
@@ -228,6 +236,8 @@ const files = ref<Files>({})
 const savedFiles = shallowRef<Files>({})
 const selectedPath = ref<string | null>(null)
 const previewPage = ref<string | null>(null)
+const preview = useTemplateRef('preview')
+const canFullScreen = document.fullscreenEnabled
 const previewFiles = shallowRef<WebFile[]>([])
 const status = ref<'idle' | 'saving' | 'saved' | 'error'>('idle')
 
