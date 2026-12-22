@@ -67,6 +67,16 @@ test.describe("Web projects", () => {
 		await expect(page.locator(".cm-content")).toContainText("Annual Day");
 	});
 
+	test("shows the page in full screen", async ({ page }) => {
+		await page.locator(".cm-content").click();
+		await page.keyboard.type("<h1>Annual Day");
+		await page.getByRole("button", { name: "Full screen" }).click();
+		await expect(page.locator("iframe:fullscreen")).toBeVisible();
+		await expect(
+			page.frameLocator("iframe").getByRole("heading", { name: "Annual Day" })
+		).toBeVisible();
+	});
+
 	test("does not run a script from the page", async ({ page }) => {
 		await page.getByLabel("Upload files").setInputFiles({
 			name: "index.html",
