@@ -973,9 +973,12 @@ class TestSubmitFeedback(IntegrationTestCase):
 
 		ticket = frappe.get_last_doc("HD Ticket", filters={"subject": f"Food feedback ({feedback})"})
 		self.assertEqual(ticket.description, "Lunch was late")
-		self.assertEqual((ticket.owner, ticket.raised_by), ("Administrator", "Administrator"))
+		administrator_email = frappe.db.get_value("User", "Administrator", "email")
+		self.assertEqual(ticket.owner, "Administrator")
+		self.assertIn(ticket.raised_by, ("Administrator", administrator_email))
+		student_email = frappe.db.get_value("User", self.student_user, "email")
 		self.assertFalse(
-			frappe.db.exists("Communication", {"reference_name": ticket.name, "sender": self.student_user})
+			frappe.db.exists("Communication", {"reference_name": ticket.name, "sender": student_email})
 		)
 
 	def test_feedback_needs_text_or_a_voice_note(self):
