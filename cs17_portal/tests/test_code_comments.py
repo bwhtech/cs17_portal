@@ -2,7 +2,7 @@
 # See license.txt
 
 import frappe
-from frappe.tests.utils import FrappeTestCase
+from frappe.tests import IntegrationTestCase
 
 from cs17_portal import api, code_comments
 from cs17_portal.tests.test_api import make_assignment, make_cohort, make_profile, make_submission, make_user
@@ -10,7 +10,7 @@ from cs17_portal.tests.test_api import make_assignment, make_cohort, make_profil
 CODE = "total = 0\nfor price in prices:\n    total = total + price\nprint(total)\n"
 
 
-class TestCodeComments(FrappeTestCase):
+class TestCodeComments(IntegrationTestCase):
 	@classmethod
 	def setUpClass(cls):
 		super().setUpClass()

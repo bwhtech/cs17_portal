@@ -2,12 +2,12 @@
 # See license.txt
 
 import frappe
-from frappe.tests.utils import FrappeTestCase
+from frappe.tests import IntegrationTestCase
 from frappe.utils import set_request
 from frappe.website.serve import get_response
 
 
-class TestPageRenderers(FrappeTestCase):
+class TestPageRenderers(IntegrationTestCase):
 	def test_serves_the_dashboard_service_worker_to_a_visitor(self):
 		self.addCleanup(frappe.set_user, "Administrator")
 		frappe.set_user("Guest")

@@ -36,7 +36,7 @@ setup("seed and authenticate a faculty member", async ({ page, request }) => {
 		const data = await resp.json();
 		return data.message as string;
 	});
-	expect(loggedUser).toBe(faculty.email);
+	expect(loggedUser).toBe(faculty.user);
 
 	await page.context().storageState({ path: facultyAuthFile });
 });

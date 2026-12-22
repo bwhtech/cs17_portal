@@ -2,14 +2,14 @@
 # See license.txt
 
 import frappe
-from frappe.tests.utils import FrappeTestCase
+from frappe.tests import IntegrationTestCase
 from frappe.utils import now_datetime
 
 from cs17_portal import api, common_errors
 from cs17_portal.tests.test_api import make_cohort, make_profile, make_user
 
 
-class TestCommonErrors(FrappeTestCase):
+class TestCommonErrors(IntegrationTestCase):
 	@classmethod
 	def setUpClass(cls):
 		super().setUpClass()

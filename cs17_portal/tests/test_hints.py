@@ -4,7 +4,7 @@
 from unittest.mock import patch
 
 import frappe
-from frappe.tests.utils import FrappeTestCase
+from frappe.tests import IntegrationTestCase
 
 from cs17_portal import api, demo, hints, live_lab
 from cs17_portal.tests.test_ai_grading import ai_reply, set_ai_settings
@@ -14,7 +14,7 @@ HINT = "What does your program print when the input is 4?"
 TEST_RESULTS = [{"passed": True, "output": "9\n"}, {"passed": False, "output": "8\n"}]
 
 
-class TestHints(FrappeTestCase):
+class TestHints(IntegrationTestCase):
 	@classmethod
 	def setUpClass(cls):
 		super().setUpClass()
@@ -154,7 +154,7 @@ class TestHints(FrappeTestCase):
 		)
 
 
-class TestHintsDemoWipe(FrappeTestCase):
+class TestHintsDemoWipe(IntegrationTestCase):
 	def test_wipe_deletes_a_demo_students_hints(self):
 		cohort = make_cohort("C761TEST")
 		student = make_profile("Student", cohort, make_user("student761@demo.cs17test.com"), "Kabir Rao")

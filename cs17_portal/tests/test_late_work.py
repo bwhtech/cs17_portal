@@ -2,7 +2,7 @@
 # See license.txt
 
 import frappe
-from frappe.tests.utils import FrappeTestCase
+from frappe.tests import IntegrationTestCase
 from frappe.utils import add_to_date, get_datetime, now_datetime
 
 from cs17_portal import api
@@ -18,7 +18,7 @@ def from_now(**kwargs) -> str:
 	return str(add_to_date(now_datetime(), **kwargs))
 
 
-class TestLateWork(FrappeTestCase):
+class TestLateWork(IntegrationTestCase):
 	@classmethod
 	def setUpClass(cls):
 		super().setUpClass()
@@ -161,7 +161,7 @@ class TestLateWork(FrappeTestCase):
 		self.assertEqual(api.get_student_assignment(assignment).next_attempt, 2)
 
 
-class TestLateWorkInReports(FrappeTestCase):
+class TestLateWorkInReports(IntegrationTestCase):
 	@classmethod
 	def setUpClass(cls):
 		super().setUpClass()

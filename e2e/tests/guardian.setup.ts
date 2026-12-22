@@ -19,7 +19,7 @@ setup("seed and authenticate a guardian", async ({ page, request }) => {
 	const email = `e2e-guardian-${suffix}@e2e.cs17.test`;
 	const password = "e2e-Test-Pass-123";
 
-	await createDoc(request, "User", {
+	const user = await createDoc<{ name: string }>(request, "User", {
 		email,
 		first_name: "E2E",
 		new_password: password,
@@ -30,7 +30,7 @@ setup("seed and authenticate a guardian", async ({ page, request }) => {
 		profile_type: "Guardian",
 		first_name: "E2E",
 		last_name: generateProfileLastName(),
-		user: email,
+		user: user.name,
 		students: [{ student: student.name }],
 	});
 	fs.writeFileSync(
@@ -66,7 +66,7 @@ setup("seed and authenticate a guardian", async ({ page, request }) => {
 		const data = await resp.json();
 		return data.message as string;
 	});
-	expect(loggedUser).toBe(email);
+	expect(loggedUser).toBe(user.name);
 
 	await page.context().storageState({ path: guardianAuthFile });
 });

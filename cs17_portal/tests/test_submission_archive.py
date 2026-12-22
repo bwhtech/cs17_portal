@@ -7,7 +7,7 @@ import zipfile
 from unittest.mock import patch
 
 import frappe
-from frappe.tests.utils import FrappeTestCase
+from frappe.tests import IntegrationTestCase
 
 from cs17_portal import submission_archive
 from cs17_portal.cs17_portal.doctype.cs17_assignment_submission.cs17_assignment_submission import (
@@ -39,7 +39,7 @@ def make_tar_gz(files: dict[str, bytes]) -> bytes:
 	return buffer.getvalue()
 
 
-class TestSubmissionArchive(FrappeTestCase):
+class TestSubmissionArchive(IntegrationTestCase):
 	def tearDown(self):
 		frappe.set_user("Administrator")
 

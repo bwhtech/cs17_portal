@@ -4,7 +4,7 @@
 from unittest.mock import patch
 
 import frappe
-from frappe.tests.utils import FrappeTestCase
+from frappe.tests import IntegrationTestCase
 from frappe.utils import add_to_date, now_datetime
 
 from cs17_portal import api, gallery, guardian
@@ -15,13 +15,14 @@ from cs17_portal.tests.test_api import make_assignment, make_cohort, make_profil
 def digest_sent_to(user: str) -> dict | None:
 	with patch.object(frappe, "sendmail") as sendmail:
 		send_guardian_digest()
+	email = frappe.db.get_value("User", user, "email")
 	return next(
-		(call.kwargs["args"] for call in sendmail.call_args_list if call.kwargs["recipients"] == [user]),
+		(call.kwargs["args"] for call in sendmail.call_args_list if call.kwargs["recipients"] == [email]),
 		None,
 	)
 
 
-class TestGuardian(FrappeTestCase):
+class TestGuardian(IntegrationTestCase):
 	@classmethod
 	def setUpClass(cls):
 		super().setUpClass()
@@ -124,7 +125,7 @@ class TestGuardian(FrappeTestCase):
 
 		self.assertEqual(
 			guardian.get_student_guardians(self.student),
-			[{"name": self.guardian, "full_name": "Priya Sharma", "email": self.guardian_user}],
+			[{"name": self.guardian, "full_name": "Priya Sharma", "email": "guardian1390@cs17test.com"}],
 		)
 
 	def test_faculty_adds_a_new_guardian_who_gets_a_welcome_email(self):
@@ -133,7 +134,8 @@ class TestGuardian(FrappeTestCase):
 		with patch.object(frappe, "sendmail") as sendmail:
 			guardian.add_guardian(self.classmate, "Kavita Patel", "guardian1391@cs17test.com")
 
-		profile = frappe.get_doc("CS17 Profile", {"user": "guardian1391@cs17test.com"})
+		user = frappe.db.get_value("User", {"email": "guardian1391@cs17test.com"})
+		profile = frappe.get_doc("CS17 Profile", {"user": user})
 		self.assertEqual(
 			(profile.profile_type, [row.student for row in profile.students]), ("Guardian", [self.classmate])
 		)
@@ -142,7 +144,7 @@ class TestGuardian(FrappeTestCase):
 	def test_adding_a_guardian_again_links_another_child(self):
 		frappe.set_user(self.faculty_user)
 
-		guardian.add_guardian(self.classmate, "Priya Sharma", self.guardian_user)
+		guardian.add_guardian(self.classmate, "Priya Sharma", "guardian1390@cs17test.com")
 		self.addCleanup(guardian.remove_guardian, self.classmate, self.guardian)
 
 		self.assertEqual(
@@ -154,14 +156,18 @@ class TestGuardian(FrappeTestCase):
 		frappe.set_user(self.faculty_user)
 
 		self.assertRaises(
-			frappe.ValidationError, guardian.add_guardian, self.classmate, "Aarav Sharma", self.student_user
+			frappe.ValidationError,
+			guardian.add_guardian,
+			self.classmate,
+			"Aarav Sharma",
+			"student1390@cs17test.com",
 		)
 
 	def test_faculty_removes_a_guardian(self):
 		frappe.set_user(self.faculty_user)
 
 		guardian.remove_guardian(self.student, self.guardian)
-		self.addCleanup(guardian.add_guardian, self.student, "Priya Sharma", self.guardian_user)
+		self.addCleanup(guardian.add_guardian, self.student, "Priya Sharma", "guardian1390@cs17test.com")
 
 		self.assertEqual(frappe.get_doc("CS17 Profile", self.guardian).students, [])
 

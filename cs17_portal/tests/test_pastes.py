@@ -2,7 +2,7 @@
 # See license.txt
 
 import frappe
-from frappe.tests.utils import FrappeTestCase
+from frappe.tests import IntegrationTestCase
 
 from cs17_portal import api, pastes
 from cs17_portal.tests.test_api import make_cohort, make_profile, make_user
@@ -10,7 +10,7 @@ from cs17_portal.tests.test_api import make_cohort, make_profile, make_user
 EVEN_NUMBERS = "for number in range(1, 11):\n    if number % 2 == 0:\n        print(number)\n"
 
 
-class TestPastes(FrappeTestCase):
+class TestPastes(IntegrationTestCase):
 	@classmethod
 	def setUpClass(cls):
 		super().setUpClass()

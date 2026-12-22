@@ -5,7 +5,7 @@ import difflib
 from unittest.mock import patch
 
 import frappe
-from frappe.tests.utils import FrappeTestCase
+from frappe.tests import IntegrationTestCase
 
 from cs17_portal import api
 from cs17_portal.tests.test_api import make_assignment, make_cohort, make_profile, make_submission, make_user
@@ -17,7 +17,7 @@ def make_python_submission(assignment: str, student: str, code: str) -> str:
 	return submission
 
 
-class TestSimilarSubmissions(FrappeTestCase):
+class TestSimilarSubmissions(IntegrationTestCase):
 	@classmethod
 	def setUpClass(cls):
 		super().setUpClass()

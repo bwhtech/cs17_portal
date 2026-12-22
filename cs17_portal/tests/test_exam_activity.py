@@ -3,7 +3,7 @@
 
 import frappe
 from frappe.sessions import hash_sid
-from frappe.tests.utils import FrappeTestCase
+from frappe.tests import IntegrationTestCase
 from frappe.utils import add_to_date, format_datetime, now, now_datetime
 
 from cs17_portal import api, coding_exam, exam_activity, tasks
@@ -16,7 +16,7 @@ def from_now(**kwargs) -> str:
 	return str(add_to_date(now_datetime(), **kwargs))
 
 
-class TestExamActivity(FrappeTestCase):
+class TestExamActivity(IntegrationTestCase):
 	@classmethod
 	def setUpClass(cls):
 		super().setUpClass()

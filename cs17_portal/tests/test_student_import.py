@@ -5,7 +5,7 @@ from unittest.mock import patch
 
 import frappe
 from frappe.core.doctype.user.user import User
-from frappe.tests.utils import FrappeTestCase
+from frappe.tests import IntegrationTestCase
 
 from cs17_portal import api
 from cs17_portal.tests.test_api import make_cohort, make_profile, make_user
@@ -15,7 +15,7 @@ def new_student(email: str, cohort: str) -> dict:
 	return {"row": 2, "first_name": "Student", "last_name": "440", "email": email, "cohort": cohort}
 
 
-class TestStudentImport(FrappeTestCase):
+class TestStudentImport(IntegrationTestCase):
 	@classmethod
 	def setUpClass(cls):
 		super().setUpClass()
@@ -33,11 +33,12 @@ class TestStudentImport(FrappeTestCase):
 	def test_add_students_makes_a_student_in_the_cohort(self):
 		api.add_students([new_student("student440@cs17test.com", self.cohort)])
 
+		user = frappe.db.get_value("User", {"email": "student440@cs17test.com"})
 		profile = frappe.db.get_value(
-			"CS17 Profile", {"user": "student440@cs17test.com"}, ["profile_type", "cohort"], as_dict=True
+			"CS17 Profile", {"user": user}, ["profile_type", "cohort"], as_dict=True
 		)
 		self.assertEqual((profile.profile_type, profile.cohort), ("Student", self.cohort))
-		self.assertIn("CS17 Student", frappe.get_roles("student440@cs17test.com"))
+		self.assertIn("CS17 Student", frappe.get_roles(user))
 
 	def test_add_students_sends_the_welcome_email(self):
 		api.add_students([new_student("student441@cs17test.com", self.cohort)])
@@ -45,12 +46,12 @@ class TestStudentImport(FrappeTestCase):
 		self.send_welcome_mail.assert_called_once()
 
 	def test_add_students_skips_an_email_that_already_has_a_user(self):
-		make_user("student442@cs17test.com")
+		user = make_user("student442@cs17test.com")
 
 		[student] = api.add_students([new_student("student442@cs17test.com", self.cohort)])
 
 		self.assertEqual(student["error"], "Already has a user. Add their profile in desk.")
-		self.assertFalse(frappe.db.exists("CS17 Profile", {"user": "student442@cs17test.com"}))
+		self.assertFalse(frappe.db.exists("CS17 Profile", {"user": user}))
 
 	def test_add_students_skips_an_email_that_already_has_a_profile(self):
 		make_profile("Student", self.cohort, make_user("student443@cs17test.com"), "Student 443")

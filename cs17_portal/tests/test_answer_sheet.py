@@ -4,7 +4,7 @@
 from unittest.mock import patch
 
 import frappe
-from frappe.tests.utils import FrappeTestCase
+from frappe.tests import IntegrationTestCase
 
 from cs17_portal import answer_sheet
 from cs17_portal.api import get_student_assignments
@@ -18,7 +18,7 @@ ROWS = [
 ]
 
 
-class TestAnswerSheet(FrappeTestCase):
+class TestAnswerSheet(IntegrationTestCase):
 	@classmethod
 	def setUpClass(cls):
 		super().setUpClass()

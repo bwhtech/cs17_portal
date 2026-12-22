@@ -4,7 +4,7 @@
 from unittest.mock import patch
 
 import frappe
-from frappe.tests.utils import FrappeTestCase
+from frappe.tests import IntegrationTestCase
 
 from cs17_portal import demo, explanations
 from cs17_portal.cs17_portal.doctype.cs17_assignment.cs17_assignment import notify_students
@@ -13,7 +13,7 @@ from cs17_portal.tests.test_api import make_assignment, make_cohort, make_profil
 VOICE_NOTE = "data:audio/webm;codecs=opus;base64,R0tFQkE="
 
 
-class TestExplanations(FrappeTestCase):
+class TestExplanations(IntegrationTestCase):
 	@classmethod
 	def setUpClass(cls):
 		super().setUpClass()

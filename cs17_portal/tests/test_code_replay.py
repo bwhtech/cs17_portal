@@ -4,7 +4,7 @@
 from unittest.mock import patch
 
 import frappe
-from frappe.tests.utils import FrappeTestCase
+from frappe.tests import IntegrationTestCase
 
 from cs17_portal import api, code_replay, demo, pastes
 from cs17_portal.tests.test_api import make_assignment, make_cohort, make_profile, make_user
@@ -13,7 +13,7 @@ FIRST_TRY = "for number in range(1, 11):\n    print(number)\n"
 EVEN_NUMBERS = "for number in range(1, 11):\n    if number % 2 == 0:\n        print(number)\n"
 
 
-class TestCodeReplay(FrappeTestCase):
+class TestCodeReplay(IntegrationTestCase):
 	@classmethod
 	def setUpClass(cls):
 		super().setUpClass()

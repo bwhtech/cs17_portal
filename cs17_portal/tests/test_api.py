@@ -2,7 +2,7 @@
 # See license.txt
 
 import frappe
-from frappe.tests.utils import FrappeTestCase
+from frappe.tests import IntegrationTestCase
 
 from cs17_portal import api
 from cs17_portal.api import (
@@ -18,16 +18,17 @@ from cs17_portal.cs17_portal.doctype.cs17_feedback.cs17_feedback import create_h
 
 
 def make_user(email: str) -> str:
-	if not frappe.db.exists("User", email):
-		frappe.get_doc(
-			{
-				"doctype": "User",
-				"email": email,
-				"first_name": email.split("@")[0],
-				"send_welcome_email": 0,
-			}
-		).insert(ignore_permissions=True)
-	return email
+	if user := frappe.db.get_value("User", {"email": email}):
+		return user
+	user = frappe.get_doc(
+		{
+			"doctype": "User",
+			"email": email,
+			"first_name": email.split("@")[0],
+			"send_welcome_email": 0,
+		}
+	).insert(ignore_permissions=True)
+	return user.name
 
 
 def make_cohort(cohort_code: str) -> str:
@@ -95,7 +96,7 @@ def make_submission(assignment: str, student: str, full_name: str, assignment_ti
 	)
 
 
-class TestFacultyCohortSubmissions(FrappeTestCase):
+class TestFacultyCohortSubmissions(IntegrationTestCase):
 	@classmethod
 	def setUpClass(cls):
 		super().setUpClass()
@@ -210,8 +211,9 @@ class TestFacultyCohortSubmissions(FrappeTestCase):
 		self.assertRaises(frappe.PermissionError, api.get_assignment_submissions, self.assignment_27)
 
 	def test_get_assignment_submissions_reports_a_missing_assignment(self):
-		make_profile("Faculty", None, make_user("faculty53@cs17test.com"), "Faculty 53")
-		frappe.set_user("faculty53@cs17test.com")
+		faculty_user = make_user("faculty53@cs17test.com")
+		make_profile("Faculty", None, faculty_user, "Faculty 53")
+		frappe.set_user(faculty_user)
 		self.assertRaises(frappe.DoesNotExistError, api.get_assignment_submissions, "missing-assignment")
 
 	def test_get_assignment_submissions_lists_students_who_have_not_submitted(self):
@@ -223,8 +225,9 @@ class TestFacultyCohortSubmissions(FrappeTestCase):
 		self.assertEqual([row.student for row in not_submitted], [absent])
 
 	def test_get_assignment_submissions_leaves_out_students_whose_user_is_disabled(self):
-		make_profile("Student", self.cohort_27, make_user("left27@cs17test.com"), "Left 27")
-		frappe.db.set_value("User", "left27@cs17test.com", "enabled", 0)
+		student_user = make_user("left27@cs17test.com")
+		make_profile("Student", self.cohort_27, student_user, "Left 27")
+		frappe.db.set_value("User", student_user, "enabled", 0)
 		frappe.set_user(self.faculty_27_user)
 
 		not_submitted = api.get_assignment_submissions(self.assignment_27)["not_submitted"]
@@ -389,19 +392,21 @@ class TestFacultyCohortSubmissions(FrappeTestCase):
 		)
 
 	def test_assign_submission_allows_faculty_without_cohort(self):
-		make_profile("Faculty", None, make_user("faculty51@cs17test.com"), "Faculty 51")
+		faculty_user = make_user("faculty51@cs17test.com")
+		make_profile("Faculty", None, faculty_user, "Faculty 51")
 		frappe.set_user(self.faculty_27_user)
-		api.assign_submission(self.submission_27, "faculty51@cs17test.com")
+		api.assign_submission(self.submission_27, faculty_user)
 
-		frappe.set_user("faculty51@cs17test.com")
+		frappe.set_user(faculty_user)
 		self.assertEqual([row.name for row in api.get_assigned_submissions()], [self.submission_27])
 
 	def test_get_faculty_members_leaves_out_other_cohort_faculty(self):
-		make_profile("Faculty", None, make_user("faculty52@cs17test.com"), "Faculty 52")
+		faculty_user = make_user("faculty52@cs17test.com")
+		make_profile("Faculty", None, faculty_user, "Faculty 52")
 		frappe.set_user(self.faculty_27_user)
 		users = {member.user for member in api.get_faculty_members(self.cohort_27)}
 
-		self.assertLessEqual({self.faculty_27_user, "faculty52@cs17test.com"}, users)
+		self.assertLessEqual({self.faculty_27_user, faculty_user}, users)
 		self.assertNotIn(self.faculty_28_user, users)
 
 	def test_get_faculty_members_returns_profile_picture(self):
@@ -463,8 +468,9 @@ class TestFacultyCohortSubmissions(FrappeTestCase):
 		self.assertNotIn(self.assignment_28, names)
 
 	def test_faculty_without_cohort_lists_every_cohort(self):
-		make_profile("Faculty", None, make_user("faculty50@cs17test.com"), "Faculty 50")
-		frappe.set_user("faculty50@cs17test.com")
+		faculty_user = make_user("faculty50@cs17test.com")
+		make_profile("Faculty", None, faculty_user, "Faculty 50")
+		frappe.set_user(faculty_user)
 
 		names = {row.name for row in list_cohort_submissions()}
 		self.assertLessEqual({self.submission_27, self.submission_28}, names)
@@ -478,9 +484,10 @@ class TestFacultyCohortSubmissions(FrappeTestCase):
 		self.assertRaises(frappe.DoesNotExistError, get_student_assignment, self.assignment_28)
 
 	def test_assigned_submission_summary_counts_past_the_limit(self):
-		make_profile("Faculty", None, make_user("faculty54@cs17test.com"), "Faculty 54")
-		frappe.set_user("faculty54@cs17test.com")
-		api.assign_submissions([self.submission_27, self.submission_28], "faculty54@cs17test.com")
+		faculty_user = make_user("faculty54@cs17test.com")
+		make_profile("Faculty", None, faculty_user, "Faculty 54")
+		frappe.set_user(faculty_user)
+		api.assign_submissions([self.submission_27, self.submission_28], faculty_user)
 
 		summary = api.get_assigned_submission_summary(limit=1)
 
@@ -495,9 +502,10 @@ class TestFacultyCohortSubmissions(FrappeTestCase):
 		self.assertEqual([row.name for row in api.get_assigned_submissions(limit=1)], [self.submission_27])
 
 	def test_assigned_to_me_lists_only_submissions_assigned_to_the_faculty(self):
-		make_profile("Faculty", None, make_user("faculty55@cs17test.com"), "Faculty 55")
-		frappe.set_user("faculty55@cs17test.com")
-		api.assign_submission(self.submission_28, "faculty55@cs17test.com")
+		faculty_user = make_user("faculty55@cs17test.com")
+		make_profile("Faculty", None, faculty_user, "Faculty 55")
+		frappe.set_user(faculty_user)
+		api.assign_submission(self.submission_28, faculty_user)
 
 		self.assertEqual(
 			[row.name for row in list_cohort_submissions(assigned_to_me=True)], [self.submission_28]
@@ -580,7 +588,7 @@ def make_announcement(title: str, cohort: str | None) -> str:
 	)
 
 
-class TestStudentListsUseOwnCohort(FrappeTestCase):
+class TestStudentListsUseOwnCohort(IntegrationTestCase):
 	@classmethod
 	def setUpClass(cls):
 		super().setUpClass()
@@ -693,7 +701,7 @@ class TestStudentListsUseOwnCohort(FrappeTestCase):
 		self.assertRaises(frappe.PermissionError, get_student_announcements)
 
 
-class TestFacultyAnnouncementsUseOwnCohort(FrappeTestCase):
+class TestFacultyAnnouncementsUseOwnCohort(IntegrationTestCase):
 	@classmethod
 	def setUpClass(cls):
 		super().setUpClass()
@@ -765,7 +773,7 @@ class TestFacultyAnnouncementsUseOwnCohort(FrappeTestCase):
 			)
 
 
-class TestAssignmentQuarter(FrappeTestCase):
+class TestAssignmentQuarter(IntegrationTestCase):
 	def tearDown(self):
 		frappe.set_user("Administrator")
 
@@ -790,7 +798,7 @@ class TestAssignmentQuarter(FrappeTestCase):
 		)
 
 
-class TestUpdateMyProfile(FrappeTestCase):
+class TestUpdateMyProfile(IntegrationTestCase):
 	@classmethod
 	def setUpClass(cls):
 		super().setUpClass()
@@ -837,9 +845,10 @@ class TestUpdateMyProfile(FrappeTestCase):
 		)
 
 	def test_update_my_profile_blocks_student(self):
-		make_profile("Student", None, make_user("student110@cs17test.com"), "Student 110")
+		student_user = make_user("student110@cs17test.com")
+		make_profile("Student", None, student_user, "Student 110")
 
-		frappe.set_user("student110@cs17test.com")
+		frappe.set_user(student_user)
 		self.assertRaises(frappe.PermissionError, api.update_my_profile, "Student", "Renamed")
 
 	def test_update_my_profile_refuses_an_empty_last_name(self):
@@ -912,7 +921,7 @@ class TestUpdateMyProfile(FrappeTestCase):
 		)
 
 
-class TestSubmitFeedback(FrappeTestCase):
+class TestSubmitFeedback(IntegrationTestCase):
 	@classmethod
 	def setUpClass(cls):
 		super().setUpClass()

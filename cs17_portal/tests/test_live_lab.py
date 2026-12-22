@@ -4,14 +4,14 @@
 from unittest.mock import patch
 
 import frappe
-from frappe.tests.utils import FrappeTestCase
+from frappe.tests import IntegrationTestCase
 from frappe.utils import add_to_date, now_datetime
 
 from cs17_portal import api, demo, live_lab
 from cs17_portal.tests.test_api import make_assignment, make_cohort, make_profile, make_submission, make_user
 
 
-class TestLiveLab(FrappeTestCase):
+class TestLiveLab(IntegrationTestCase):
 	@classmethod
 	def setUpClass(cls):
 		super().setUpClass()
@@ -118,7 +118,7 @@ class TestLiveLab(FrappeTestCase):
 		self.assertFalse(frappe.db.exists("CS17 Code Run", {"assignment": self.assignment}))
 
 
-class TestLiveLabDemoWipe(FrappeTestCase):
+class TestLiveLabDemoWipe(IntegrationTestCase):
 	def test_wipe_deletes_a_demo_students_code_runs(self):
 		cohort = make_cohort("C462TEST")
 		student = make_profile("Student", cohort, make_user("student462@demo.cs17test.com"), "Kabir Rao")

@@ -4,13 +4,13 @@
 from unittest.mock import patch
 
 import frappe
-from frappe.tests.utils import FrappeTestCase
+from frappe.tests import IntegrationTestCase
 
 from cs17_portal import class_activity
 from cs17_portal.tests.test_api import make_cohort, make_profile, make_user
 
 
-class TestActivityNudge(FrappeTestCase):
+class TestActivityNudge(IntegrationTestCase):
 	@classmethod
 	def setUpClass(cls):
 		super().setUpClass()
