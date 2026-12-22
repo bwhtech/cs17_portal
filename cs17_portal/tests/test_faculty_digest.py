@@ -4,7 +4,7 @@
 from unittest.mock import patch
 
 import frappe
-from frappe.tests.utils import FrappeTestCase
+from frappe.tests import IntegrationTestCase
 from frappe.utils import get_datetime
 
 from cs17_portal import api
@@ -18,13 +18,14 @@ def digest_sent_to(user: str) -> dict | None:
 		patch.object(frappe, "sendmail") as sendmail,
 	):
 		send_faculty_digest()
+	email = frappe.db.get_value("User", user, "email")
 	return next(
-		(call.kwargs["args"] for call in sendmail.call_args_list if call.kwargs["recipients"] == [user]),
+		(call.kwargs["args"] for call in sendmail.call_args_list if call.kwargs["recipients"] == [email]),
 		None,
 	)
 
 
-class TestFacultyDigest(FrappeTestCase):
+class TestFacultyDigest(IntegrationTestCase):
 	@classmethod
 	def setUpClass(cls):
 		super().setUpClass()

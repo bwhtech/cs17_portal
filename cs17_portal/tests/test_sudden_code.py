@@ -2,7 +2,7 @@
 # See license.txt
 
 import frappe
-from frappe.tests.utils import FrappeTestCase
+from frappe.tests import IntegrationTestCase
 
 from cs17_portal import api, sudden_code
 from cs17_portal.tests.test_api import make_cohort, make_profile, make_user
@@ -19,7 +19,7 @@ SOLUTION_LINES = [
 ]
 
 
-class TestSuddenCode(FrappeTestCase):
+class TestSuddenCode(IntegrationTestCase):
 	@classmethod
 	def setUpClass(cls):
 		super().setUpClass()

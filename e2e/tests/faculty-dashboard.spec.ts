@@ -42,7 +42,7 @@ test.describe("Faculty dashboard", () => {
 		}
 		await callMethod(request, "cs17_portal.api.assign_submissions", {
 			submissions,
-			assign_to: faculty.email,
+			assign_to: faculty.user,
 		});
 	});
 

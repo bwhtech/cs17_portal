@@ -5,7 +5,7 @@ import io
 from unittest.mock import patch
 
 import frappe
-from frappe.tests.utils import FrappeTestCase
+from frappe.tests import IntegrationTestCase
 from frappe.utils import add_days, now_datetime, set_request
 
 from cs17_portal.api import is_assignment_closed
@@ -24,7 +24,7 @@ from cs17_portal.tests.test_api import (
 )
 
 
-class TestDuplicateSubmission(FrappeTestCase):
+class TestDuplicateSubmission(IntegrationTestCase):
 	def test_second_submission_for_same_student_and_assignment_is_rejected(self):
 		cohort = make_cohort("C29TEST")
 		student = make_profile("Student", cohort, make_user("student29@cs17test.com"), "Student 29")
@@ -42,7 +42,7 @@ class TestDuplicateSubmission(FrappeTestCase):
 		)
 
 
-class TestSubmissionOpenToStudent(FrappeTestCase):
+class TestSubmissionOpenToStudent(IntegrationTestCase):
 	@classmethod
 	def setUpClass(cls):
 		super().setUpClass()
@@ -74,7 +74,7 @@ class TestSubmissionOpenToStudent(FrappeTestCase):
 		)
 
 
-class TestSubmissionValueValidation(FrappeTestCase):
+class TestSubmissionValueValidation(IntegrationTestCase):
 	def _assert_rejected(self, submission_type: str, file_url: str):
 		self.assertRaises(frappe.ValidationError, validate_submission_value, submission_type, file_url)
 
@@ -104,7 +104,7 @@ class TestSubmissionValueValidation(FrappeTestCase):
 		self._assert_rejected("URL", "/files/work.pdf")
 
 
-class TestSubmissionFileOwnership(FrappeTestCase):
+class TestSubmissionFileOwnership(IntegrationTestCase):
 	def tearDown(self):
 		frappe.set_user("Administrator")
 
@@ -258,7 +258,7 @@ class TestSubmissionFileOwnership(FrappeTestCase):
 		self.assertRaises(frappe.ValidationError, edit_submission, submission, file.file_url.upper())
 
 
-class TestUploadSubmissionFile(FrappeTestCase):
+class TestUploadSubmissionFile(IntegrationTestCase):
 	def test_student_uploads_a_zip(self):
 		cohort = make_cohort("C480TEST")
 		student_user = make_user("student480@cs17test.com")
@@ -301,7 +301,7 @@ class TestUploadSubmissionFile(FrappeTestCase):
 		self.assertRaises(frappe.ValidationError, upload_submission_file, assignment)
 
 
-class TestGradePastItsPublishTime(FrappeTestCase):
+class TestGradePastItsPublishTime(IntegrationTestCase):
 	@classmethod
 	def setUpClass(cls):
 		super().setUpClass()
@@ -342,7 +342,7 @@ class TestGradePastItsPublishTime(FrappeTestCase):
 		self.assertTrue(is_assignment_closed(self.assignment))
 
 
-class TestPythonSubmissionCode(FrappeTestCase):
+class TestPythonSubmissionCode(IntegrationTestCase):
 	def test_code_that_does_not_compile_is_saved(self):
 		cohort = make_cohort("C290TEST")
 		student = make_profile("Student", cohort, make_user("student290@cs17test.com"), "Student 290")

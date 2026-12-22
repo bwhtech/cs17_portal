@@ -21,11 +21,11 @@ test.describe("CS17 Profile", () => {
 				console.warn(`Failed to delete profile ${name}:`, error);
 			}
 		}
-		for (const name of createdUsers) {
+		for (const email of createdUsers) {
 			try {
-				await deleteTestUser(request, name);
+				await deleteTestUser(request, email);
 			} catch (error) {
-				console.warn(`Failed to delete user ${name}:`, error);
+				console.warn(`Failed to delete user ${email}:`, error);
 			}
 		}
 	});
@@ -53,7 +53,7 @@ test.describe("CS17 Profile", () => {
 
 	test("rejects a second profile for the same user", async ({ request }) => {
 		const user = await createTestUser(request);
-		createdUsers.push(user.name);
+		createdUsers.push(user.email);
 		const profile = await createTestProfile(request, {
 			profileType: "Student",
 			user: user.name,

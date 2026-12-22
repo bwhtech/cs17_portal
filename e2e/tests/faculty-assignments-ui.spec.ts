@@ -892,7 +892,7 @@ test.describe("Faculty assignment portal", () => {
 			});
 			await callMethod(request, "cs17_portal.api.assign_submission", {
 				submission: assigned.name,
-				assign_to: faculty.email,
+				assign_to: faculty.user,
 			});
 		});
 

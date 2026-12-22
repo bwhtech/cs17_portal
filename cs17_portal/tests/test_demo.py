@@ -4,14 +4,14 @@
 from unittest.mock import patch
 
 import frappe
-from frappe.tests.utils import FrappeTestCase
+from frappe.tests import IntegrationTestCase
 from frappe.utils import now_datetime
 
 from cs17_portal import demo
 from cs17_portal.tests.test_api import make_assignment, make_cohort, make_profile, make_submission, make_user
 
 
-class TestDemoWipe(FrappeTestCase):
+class TestDemoWipe(IntegrationTestCase):
 	def test_wipe_deletes_a_demo_students_attempts_tab_leaves_and_pastes(self):
 		cohort = make_cohort("C289TEST")
 		student = make_profile("Student", cohort, make_user("student289@demo.cs17test.com"), "Student 289")

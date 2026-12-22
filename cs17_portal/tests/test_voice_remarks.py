@@ -2,7 +2,7 @@
 # See license.txt
 
 import frappe
-from frappe.tests.utils import FrappeTestCase
+from frappe.tests import IntegrationTestCase
 
 from cs17_portal import api
 from cs17_portal.tests.test_api import make_assignment, make_cohort, make_profile, make_submission, make_user
@@ -11,7 +11,7 @@ from cs17_portal.voice_remarks import get_voice_remark
 VOICE_REMARK = "data:audio/webm;codecs=opus;base64,R0tFQkE="
 
 
-class TestVoiceRemarks(FrappeTestCase):
+class TestVoiceRemarks(IntegrationTestCase):
 	@classmethod
 	def setUpClass(cls):
 		super().setUpClass()

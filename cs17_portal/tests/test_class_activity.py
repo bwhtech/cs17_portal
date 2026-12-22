@@ -2,14 +2,14 @@
 # See license.txt
 
 import frappe
-from frappe.tests.utils import FrappeTestCase
+from frappe.tests import IntegrationTestCase
 from frappe.utils import add_days, add_to_date, get_datetime, now_datetime, today
 
 from cs17_portal import api, class_activity, live_lab
 from cs17_portal.tests.test_api import make_cohort, make_profile, make_user
 
 
-class TestClassActivity(FrappeTestCase):
+class TestClassActivity(IntegrationTestCase):
 	@classmethod
 	def setUpClass(cls):
 		super().setUpClass()

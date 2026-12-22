@@ -2,14 +2,14 @@
 # See license.txt
 
 import frappe
-from frappe.tests.utils import FrappeTestCase
+from frappe.tests import IntegrationTestCase
 
 from cs17_portal import api
 from cs17_portal.tests.test_api import make_cohort, make_profile, make_user
 from cs17_portal.tests.test_faculty_results import make_result
 
 
-class TestStudentResults(FrappeTestCase):
+class TestStudentResults(IntegrationTestCase):
 	def test_result_card_shows_grades_without_marks(self):
 		cohort = make_cohort("C413TEST")
 		user = make_user("student413@cs17test.com")

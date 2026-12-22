@@ -2,16 +2,16 @@
 # For license information, please see license.txt
 
 import frappe
-from frappe.tests.utils import FrappeTestCase
+from frappe.tests import IntegrationTestCase
 
 TEST_USER = "cs17-profile-test@example.com"
 
 
-class TestCS17Profile(FrappeTestCase):
+class TestCS17Profile(IntegrationTestCase):
 	def setUp(self):
 		# User creation commits (welcome email), so it escapes test rollback —
 		# create idempotently and clear any profiles left from a prior run.
-		if not frappe.db.exists("User", TEST_USER):
+		if not frappe.db.exists("User", {"email": TEST_USER}):
 			frappe.get_doc(
 				{
 					"doctype": "User",
@@ -20,7 +20,8 @@ class TestCS17Profile(FrappeTestCase):
 					"send_welcome_email": 0,
 				}
 			).insert(ignore_permissions=True)
-		for name in frappe.get_all("CS17 Profile", filters={"user": TEST_USER}, pluck="name"):
+		self.user = frappe.db.get_value("User", {"email": TEST_USER})
+		for name in frappe.get_all("CS17 Profile", filters={"user": self.user}, pluck="name"):
 			frappe.delete_doc("CS17 Profile", name, force=True, ignore_permissions=True)
 
 	def _make_profile(self, profile_type: str, user: str | None = None):
@@ -35,9 +36,9 @@ class TestCS17Profile(FrappeTestCase):
 		)
 
 	def test_user_cannot_have_student_and_faculty_profile(self):
-		self._make_profile("Student", TEST_USER).insert(ignore_permissions=True)
+		self._make_profile("Student", self.user).insert(ignore_permissions=True)
 
-		faculty = self._make_profile("Faculty", TEST_USER)
+		faculty = self._make_profile("Faculty", self.user)
 		self.assertRaises(frappe.ValidationError, faculty.insert, ignore_permissions=True)
 
 	def test_full_name_has_no_stray_spaces(self):

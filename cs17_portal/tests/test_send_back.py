@@ -4,7 +4,7 @@
 from unittest.mock import patch
 
 import frappe
-from frappe.tests.utils import FrappeTestCase
+from frappe.tests import IntegrationTestCase
 
 from cs17_portal import api
 from cs17_portal.cs17_portal.doctype.cs17_assignment.cs17_assignment import notify_students
@@ -15,7 +15,7 @@ from cs17_portal.cs17_portal.doctype.cs17_assignment_submission.cs17_assignment_
 from cs17_portal.tests.test_api import make_assignment, make_cohort, make_profile, make_user
 
 
-class TestSendBack(FrappeTestCase):
+class TestSendBack(IntegrationTestCase):
 	@classmethod
 	def setUpClass(cls):
 		super().setUpClass()

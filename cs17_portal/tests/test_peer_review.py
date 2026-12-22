@@ -5,7 +5,7 @@ from collections import Counter
 from unittest.mock import patch
 
 import frappe
-from frappe.tests.utils import FrappeTestCase
+from frappe.tests import IntegrationTestCase
 
 from cs17_portal import demo, peer_review
 from cs17_portal.api import ASSIGNMENT_SUBMISSION
@@ -15,7 +15,7 @@ from cs17_portal.tests.test_api import make_assignment, make_cohort, make_profil
 PEER_REVIEW = "CS17 Peer Review"
 
 
-class TestPeerReview(FrappeTestCase):
+class TestPeerReview(IntegrationTestCase):
 	@classmethod
 	def setUpClass(cls):
 		super().setUpClass()

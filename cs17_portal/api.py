@@ -2985,7 +2985,7 @@ def add_students(students: list) -> list:
 	for student in students:
 		if student["error"]:
 			continue
-		frappe.get_doc(
+		user = frappe.get_doc(
 			{
 				"doctype": "User",
 				"email": student["email"],
@@ -3002,7 +3002,7 @@ def add_students(students: list) -> list:
 				"profile_type": "Student",
 				"first_name": student["first_name"],
 				"last_name": student["last_name"],
-				"user": student["email"],
+				"user": user.name,
 				"cohort": student["cohort"],
 			}
 		).insert(ignore_permissions=True)
@@ -3040,8 +3040,10 @@ def parse_students_file(file: "Document") -> list:
 def check_new_students(students: list) -> list:
 	emails = [student["email"] for student in students]
 	cohorts = dict(frappe.get_all("CS17 Cohort", fields=["name", "disabled"], as_list=True))
-	users = frappe.get_all("User", filters={"name": ["in", emails]}, pluck="name")
-	users_with_profile = frappe.get_all("CS17 Profile", filters={"user": ["in", emails]}, pluck="user")
+	users = frappe.get_all("User", filters={"email": ["in", emails]}, pluck="email")
+	users_with_profile = frappe.get_all(
+		"CS17 Profile", filters=[["user.email", "in", emails]], fields=["user.email as email"], pluck="email"
+	)
 	for student in students:
 		email = student["email"]
 		if not all(student[field] for field in ("first_name", "last_name", "email", "cohort")):

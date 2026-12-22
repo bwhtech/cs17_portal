@@ -71,8 +71,9 @@ export async function createTestUser(
 	return { name: user.name, email };
 }
 
-export async function deleteTestUser(request: APIRequestContext, name: string): Promise<void> {
-	await deleteDoc(request, "User", name);
+export async function deleteTestUser(request: APIRequestContext, email: string): Promise<void> {
+	const [user] = await getList<{ name: string }>(request, "User", { filters: { email } });
+	await deleteDoc(request, "User", user.name);
 }
 
 export async function getProfileForUser(
@@ -110,6 +111,7 @@ export interface CS17Assignment {
 }
 
 export interface TestStudent {
+	user: string;
 	email: string;
 	password: string;
 	profileName: string;
@@ -292,7 +294,7 @@ export async function createTestStudent(
 	const email = `e2e-student-${suffix}${TEST_USER_DOMAIN}`;
 	const password = "e2e-Test-Pass-123";
 
-	await createDoc(request, "User", {
+	const user = await createDoc<{ name: string }>(request, "User", {
 		email,
 		first_name: TEST_FIRST_NAME,
 		new_password: password,
@@ -303,14 +305,15 @@ export async function createTestStudent(
 
 	const profile = await createTestProfile(request, {
 		profileType: "Student",
-		user: email,
+		user: user.name,
 		cohort,
 	});
 
-	return { email, password, profileName: profile.name, cohort };
+	return { user: user.name, email, password, profileName: profile.name, cohort };
 }
 
 export interface TestFaculty {
+	user: string;
 	email: string;
 	password: string;
 	profileName: string;
@@ -324,7 +327,7 @@ export async function createTestFaculty(
 	const email = `e2e-faculty-${suffix}${TEST_USER_DOMAIN}`;
 	const password = "e2e-Test-Pass-123";
 
-	await createDoc(request, "User", {
+	const user = await createDoc<{ name: string }>(request, "User", {
 		email,
 		first_name: TEST_FIRST_NAME,
 		new_password: password,
@@ -335,10 +338,10 @@ export async function createTestFaculty(
 
 	const profile = await createTestProfile(request, {
 		profileType: "Faculty",
-		user: email,
+		user: user.name,
 	});
 
-	return { email, password, profileName: profile.name };
+	return { user: user.name, email, password, profileName: profile.name };
 }
 
 export const TEST_EXAM_PREFIX = "E2E Exam";

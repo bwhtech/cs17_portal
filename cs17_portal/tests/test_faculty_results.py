@@ -2,7 +2,7 @@
 # See license.txt
 
 import frappe
-from frappe.tests.utils import FrappeTestCase
+from frappe.tests import IntegrationTestCase
 
 from cs17_portal import api
 from cs17_portal.tests.test_api import make_cohort, make_profile, make_user
@@ -25,7 +25,7 @@ def make_result(cohort: str, student: str, subject: str, scale: str) -> str:
 	)
 
 
-class TestFacultyResults(FrappeTestCase):
+class TestFacultyResults(IntegrationTestCase):
 	@classmethod
 	def setUpClass(cls):
 		super().setUpClass()
