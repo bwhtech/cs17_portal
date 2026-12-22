@@ -102,7 +102,7 @@ const emit = defineEmits<{
 }>()
 
 const projectsPath = useProjectsPath()
-const { isStudent } = useSession()
+const { isFaculty, cohort } = useSession()
 
 const thumbnailFailed = ref(false)
 const isPython = computed(() => props.project.project_type === 'Python')
@@ -115,7 +115,10 @@ const shareAction = computed(() =>
 				onClick: () => emit('unshare', props.project),
 			}
 		: {
-				label: 'Share with class',
+				label:
+					isFaculty.value && !cohort.value
+						? 'Share with all classes'
+						: 'Share with class',
 				icon: 'lucide-share-2',
 				onClick: () => emit('share', props.project),
 			},
@@ -123,7 +126,7 @@ const shareAction = computed(() =>
 
 const actions = computed(() => [
 	{ label: 'Rename', icon: 'lucide-pencil', onClick: () => emit('rename', props.project) },
-	...(isStudent.value && !props.project.assignment ? [shareAction.value] : []),
+	...(props.project.assignment ? [] : [shareAction.value]),
 	{
 		label: 'Delete',
 		icon: 'lucide-trash-2',

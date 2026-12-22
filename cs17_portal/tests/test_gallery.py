@@ -45,6 +45,14 @@ class TestGallery(IntegrationTestCase):
 		gallery.share_project(project)
 		return project
 
+	def share_as_faculty(self, cohort: str | None) -> str:
+		user = make_user("faculty1172@cs17test.com")
+		make_profile("Faculty", cohort, user, "Ananya Rao")
+		frappe.set_user(user)
+		project = api.create_project("My website", project_type="Web")["name"]
+		gallery.share_project(project)
+		return project
+
 	def test_classmate_sees_the_shared_project(self):
 		project = self.share_maze_game()
 
@@ -58,6 +66,21 @@ class TestGallery(IntegrationTestCase):
 
 		frappe.set_user(self.other_student_user)
 
+		self.assertRaises(frappe.PermissionError, gallery.get_shared_project, project)
+
+	def test_every_class_sees_a_project_from_faculty_without_a_cohort(self):
+		project = self.share_as_faculty(None)
+
+		for user in (self.student_user, self.other_student_user):
+			frappe.set_user(user)
+			self.assertIn(project, [row.name for row in gallery.get_shared_projects()])
+
+	def test_project_from_cohort_faculty_stays_in_their_class(self):
+		project = self.share_as_faculty(self.cohort)
+
+		frappe.set_user(self.student_user)
+		self.assertEqual(gallery.get_shared_project(project).name, project)
+		frappe.set_user(self.other_student_user)
 		self.assertRaises(frappe.PermissionError, gallery.get_shared_project, project)
 
 	def test_assignment_work_cannot_be_shared(self):

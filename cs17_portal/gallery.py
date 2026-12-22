@@ -24,7 +24,7 @@ SHARED_PROJECT_FIELDS = [
 ]
 
 
-def get_gallery_filters() -> list:
+def get_gallery_query() -> dict:
 	viewer = frappe.db.get_value(
 		"CS17 Profile",
 		{"user": frappe.session.user, "profile_type": ("in", ("Student", "Faculty"))},
@@ -33,13 +33,22 @@ def get_gallery_filters() -> list:
 	)
 	if not viewer or (viewer.profile_type == "Student" and not viewer.cohort):
 		frappe.throw(_("Not permitted"), frappe.PermissionError)
-	return [["is_shared", "=", 1], *([["profile.cohort", "=", viewer.cohort]] if viewer.cohort else [])]
+	query = {"filters": [["is_shared", "=", 1]]}
+	if viewer.cohort:
+		faculty_of_every_class = frappe.get_all(
+			"CS17 Profile", filters={"profile_type": "Faculty", "cohort": ("is", "not set")}, pluck="name"
+		)
+		query["or_filters"] = [
+			["profile.cohort", "=", viewer.cohort],
+			["profile", "in", faculty_of_every_class],
+		]
+	return query
 
 
 def require_shared_project(project: str, fields: list) -> frappe._dict:
-	shared = frappe.get_all(
-		"CS17 Project", filters=[["name", "=", project], *get_gallery_filters()], fields=fields, limit=1
-	)
+	query = get_gallery_query()
+	query["filters"].append(["name", "=", project])
+	shared = frappe.get_all("CS17 Project", **query, fields=fields, limit=1)
 	if not shared:
 		frappe.throw(_("This project is not shared with your class."), frappe.PermissionError)
 	return shared[0]
@@ -49,7 +58,7 @@ def require_shared_project(project: str, fields: list) -> frappe._dict:
 def get_shared_projects() -> list:
 	return frappe.get_all(
 		"CS17 Project",
-		filters=get_gallery_filters(),
+		**get_gallery_query(),
 		fields=SHARED_PROJECT_FIELDS,
 		order_by="last_saved_at desc",
 	)
@@ -111,7 +120,6 @@ def copy_shared_project(project: str) -> dict:
 
 @frappe.whitelist(methods=["POST"])
 def share_project(project: str) -> None:
-	require_current_student()
 	project_doc = require_owned_project(project)
 	project_doc.is_shared = 1
 	project_doc.save(ignore_permissions=True)

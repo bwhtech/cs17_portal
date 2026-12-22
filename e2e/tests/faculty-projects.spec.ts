@@ -167,6 +167,20 @@ test.describe("Faculty Scratch projects", () => {
 		await expect(page.getByText(renamed, { exact: true })).toBeVisible();
 	});
 
+	test("shares a project from the projects page", async ({ page }) => {
+		const title = `${PROJECT_TITLE_PREFIX} Share ${Date.now()}`;
+		await page.goto("/dashboard/faculty/projects");
+		await createProjectAsFaculty(page, title);
+
+		await page.reload();
+		await page.getByRole("button", { name: `Actions for ${title}` }).click();
+		await page.getByRole("menuitem", { name: /^Share with/ }).click();
+		await expect(page.getByText("Project shared")).toBeVisible();
+
+		await page.getByRole("link", { name: "Gallery" }).click();
+		await expect(page.getByRole("button", { name: title })).toBeVisible();
+	});
+
 	test("deletes a project that is not submitted", async ({ page }) => {
 		const title = `${PROJECT_TITLE_PREFIX} Delete ${Date.now()}`;
 		await page.goto("/dashboard/faculty/projects");

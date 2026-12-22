@@ -22,7 +22,7 @@
 			title="No shared projects yet"
 			:description="
 				isFaculty
-					? 'Projects your students share show up here.'
+					? 'Projects you or your students share show up here.'
 					: 'Share a practice project from Projects to show it here.'
 			"
 		/>
