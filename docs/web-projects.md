@@ -13,6 +13,8 @@ Web project opens an editor with the code on one side and the page on the other.
 - A note under the page names a file the page asks for that is not in the project.
 - **Share with class** on the project card puts it in the Gallery. Classmates see the page and
   its code, and can make their own copy.
+- Faculty can share a project the same way, to give students a page to start from. Faculty with
+  no cohort share with every class.
 
 ## Limits
 
