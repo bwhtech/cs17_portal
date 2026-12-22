@@ -101,7 +101,7 @@ def wipe():
 	# Seeding as the record's real author, so the data reads true.
 	frappe.set_user("Administrator")  # nosemgrep
 
-	users = frappe.get_all("User", filters={"name": ["like", f"%{DOMAIN}"]}, pluck="name")
+	users = frappe.get_all("User", filters={"email": ["like", f"%{DOMAIN}"]}, pluck="name")
 	profiles = frappe.get_all("CS17 Profile", filters={"user": ["in", users or [""]]}, pluck="name")
 	cohorts = [COHORT_NOW, COHORT_PAST]
 
@@ -166,14 +166,14 @@ def make_user(email: str, first: str, last: str, roles: list[str]) -> str:
 	return user.name
 
 
-def make_profile(email: str, first: str, last: str, kind: str, cohort: str | None) -> str:
+def make_profile(user: str, first: str, last: str, kind: str, cohort: str | None) -> str:
 	profile = frappe.get_doc(
 		{
 			"doctype": "CS17 Profile",
 			"profile_type": kind,
 			"first_name": first,
 			"last_name": last,
-			"user": email,
+			"user": user,
 			"cohort": cohort,
 		}
 	).insert(ignore_permissions=True)
@@ -277,10 +277,11 @@ def run():
 	faculty = {}
 	for first, last in [("Priya", "Raman"), ("Arjun", "Mehta")]:
 		email = f"{first.lower()}{DOMAIN}"
-		make_user(email, first, last, ["System Manager"])
+		user = make_user(email, first, last, ["System Manager"])
 		faculty[first] = {
 			"email": email,
-			"profile": make_profile(email, first, last, "Faculty", COHORT_NOW),
+			"user": user,
+			"profile": make_profile(user, first, last, "Faculty", COHORT_NOW),
 		}
 
 	students = {}
@@ -293,10 +294,11 @@ def run():
 		("Vikram", "Rao"),
 	]:
 		email = f"{first.lower()}{DOMAIN}"
-		make_user(email, first, last, ["CS17 Student"])
+		user = make_user(email, first, last, ["CS17 Student"])
 		students[first] = {
 			"email": email,
-			"profile": make_profile(email, first, last, "Student", COHORT_NOW),
+			"user": user,
+			"profile": make_profile(user, first, last, "Student", COHORT_NOW),
 		}
 
 	# `bench execute` has no request to commit for it.
@@ -304,7 +306,7 @@ def run():
 
 	# Assignments are authored as faculty: `before_insert` rejects anyone else.
 	# Seeding as the record's real author, so the data reads true.
-	frappe.set_user(faculty["Priya"]["email"])  # nosemgrep
+	frappe.set_user(faculty["Priya"]["user"])  # nosemgrep
 	assignments = {}
 
 	def assignment(key: str, **values):
@@ -481,7 +483,7 @@ def run():
 	# Scratch projects. Zoya has one submitted to the maze assignment and one
 	# still being worked on; the editor opens an empty stage for both.
 	# Seeding as the record's real author, so the data reads true.
-	frappe.set_user(students["Zoya"]["email"])  # nosemgrep
+	frappe.set_user(students["Zoya"]["user"])  # nosemgrep
 	maze_project = frappe.get_doc(
 		{
 			"doctype": "CS17 Project",
@@ -519,7 +521,7 @@ def run():
 
 	# Grading, as the faculty member who did it.
 	# Seeding as the record's real author, so the data reads true.
-	frappe.set_user(faculty["Priya"]["email"])  # nosemgrep
+	frappe.set_user(faculty["Priya"]["user"])  # nosemgrep
 	poster_marks = {"Zoya": 9, "Kabir": 7, "Meera": 8, "Rohan": 6}
 	poster_notes = {
 		"Zoya": "Clear packet path and a genuinely good DNS aside. Full marks bar the missing TTL.",
@@ -578,7 +580,7 @@ def run():
 	for submission in [worksheet_subs["Zoya"], worksheet_subs["Vikram"]]:
 		assign_to(
 			{
-				"assign_to": [faculty["Arjun"]["email"]],
+				"assign_to": [faculty["Arjun"]["user"]],
 				"doctype": "CS17 Assignment Submission",
 				"name": submission,
 				"description": "Please mark this one.",
@@ -740,7 +742,7 @@ def run():
 
 	# Announcements.
 	# Seeding as the record's real author, so the data reads true.
-	frappe.set_user(faculty["Priya"]["email"])  # nosemgrep
+	frappe.set_user(faculty["Priya"]["user"])  # nosemgrep
 	for values in [
 		{
 			"title": "Quarter 3 starts on Monday",
