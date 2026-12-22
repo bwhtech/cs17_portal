@@ -85,7 +85,10 @@ def add_guardian(student: str, full_name: str, email: str) -> None:
 	email = email.strip().lower()
 	if frappe.utils.validate_email_address(email) != email:
 		frappe.throw(_("Not a valid email."))
-	profile = frappe.db.get_value("CS17 Profile", {"user": email}, ["name", "profile_type"], as_dict=True)
+	user = frappe.db.get_value("User", {"email": email})
+	profile = user and frappe.db.get_value(
+		"CS17 Profile", {"user": user}, ["name", "profile_type"], as_dict=True
+	)
 	if profile and profile.profile_type != "Guardian":
 		frappe.throw(
 			_("{0} already has a {1} profile, so they cannot be a guardian.").format(
@@ -114,9 +117,9 @@ def new_guardian(full_name: str, email: str) -> "Document":
 	first_name, _separator, last_name = " ".join(full_name.split()).partition(" ")
 	if not last_name:
 		frappe.throw(_("Add the guardian's first and last name."))
-	if frappe.db.exists("User", email):
+	if frappe.db.exists("User", {"email": email}):
 		frappe.throw(_("{0} already has a user. Add their profile in desk.").format(email))
-	frappe.get_doc(
+	user = frappe.get_doc(
 		{
 			"doctype": "User",
 			"email": email,
@@ -132,7 +135,7 @@ def new_guardian(full_name: str, email: str) -> "Document":
 			"profile_type": "Guardian",
 			"first_name": first_name,
 			"last_name": last_name,
-			"user": email,
+			"user": user.name,
 		}
 	)
 

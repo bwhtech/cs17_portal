@@ -4,7 +4,7 @@
 from unittest.mock import patch
 
 import frappe
-from frappe.tests.utils import FrappeTestCase
+from frappe.tests import IntegrationTestCase
 from frappe.utils import add_to_date, now_datetime
 
 from cs17_portal import api
@@ -13,7 +13,7 @@ from cs17_portal.tests.test_api import make_cohort, make_profile, make_user
 GREETING = 'print(f"Hello, {input()}!")\n'
 
 
-class TestAssignmentTimeLimit(FrappeTestCase):
+class TestAssignmentTimeLimit(IntegrationTestCase):
 	@classmethod
 	def setUpClass(cls):
 		super().setUpClass()

@@ -6,7 +6,7 @@ from unittest.mock import patch
 
 import frappe
 import litellm
-from frappe.tests.utils import FrappeTestCase
+from frappe.tests import IntegrationTestCase
 
 from cs17_portal import api
 from cs17_portal.tests.test_api import make_assignment, make_cohort, make_profile, make_submission, make_user
@@ -24,7 +24,7 @@ def ai_reply(content: str) -> SimpleNamespace:
 	return SimpleNamespace(choices=[SimpleNamespace(message=SimpleNamespace(content=content))])
 
 
-class TestCheckSubmission(FrappeTestCase):
+class TestCheckSubmission(IntegrationTestCase):
 	@classmethod
 	def setUpClass(cls):
 		super().setUpClass()
@@ -216,7 +216,7 @@ class TestCheckSubmission(FrappeTestCase):
 		self.assertEqual(frappe.db.get_value("CS17 Assignment Grade", grade, "marks_obtained"), 10)
 
 
-class TestAISettings(FrappeTestCase):
+class TestAISettings(IntegrationTestCase):
 	@classmethod
 	def setUpClass(cls):
 		super().setUpClass()

@@ -4,7 +4,7 @@
 from unittest.mock import patch
 
 import frappe
-from frappe.tests.utils import FrappeTestCase
+from frappe.tests import IntegrationTestCase
 from frappe.utils import get_datetime, get_url
 
 from cs17_portal import api
@@ -13,7 +13,7 @@ from cs17_portal.tasks import auto_publish_assignments, remind_due_assignments
 from cs17_portal.tests.test_api import make_assignment, make_cohort, make_profile, make_submission, make_user
 
 
-class TestStudentNotifications(FrappeTestCase):
+class TestStudentNotifications(IntegrationTestCase):
 	@classmethod
 	def setUpClass(cls):
 		super().setUpClass()
@@ -105,7 +105,7 @@ class TestStudentNotifications(FrappeTestCase):
 			)
 		)
 		sendmail.assert_called_once_with(
-			recipients=[self.student_330_user],
+			recipients=["student330@cs17test.com"],
 			subject="New assignment: PDF Task 333",
 			template="new_notification",
 			args={

@@ -37,7 +37,7 @@ setup("seed and authenticate a student", async ({ page, request }) => {
 		const data = await resp.json();
 		return data.message as string;
 	});
-	expect(loggedUser).toBe(student.email);
+	expect(loggedUser).toBe(student.user);
 
 	await page.context().storageState({ path: studentAuthFile });
 });

@@ -4,14 +4,14 @@
 from unittest.mock import patch
 
 import frappe
-from frappe.tests.utils import FrappeTestCase
+from frappe.tests import IntegrationTestCase
 from frappe.utils import get_datetime
 
 from cs17_portal.tasks import auto_publish_announcements, auto_publish_assignments, auto_publish_grades
 from cs17_portal.tests.test_api import make_assignment, make_cohort
 
 
-class TestPublishJobs(FrappeTestCase):
+class TestPublishJobs(IntegrationTestCase):
 	@classmethod
 	def setUpClass(cls):
 		super().setUpClass()

@@ -55,7 +55,7 @@ test.describe("Assignee photo", () => {
 		submission = created.name;
 		await callMethod(request, "cs17_portal.api.assign_submission", {
 			submission,
-			assign_to: faculty.email,
+			assign_to: faculty.user,
 		});
 	});
 

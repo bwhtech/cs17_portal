@@ -33,7 +33,7 @@ test.describe("Saved remarks", () => {
 	test.afterAll(async ({ request }) => {
 		const faculty = JSON.parse(fs.readFileSync("e2e/.auth/faculty-info.json", "utf-8"));
 		const saved = await getList<{ name: string }>(request, "CS17 Saved Remark", {
-			filters: { owner: faculty.email },
+			filters: { owner: faculty.user },
 		});
 		for (const { name } of saved) await deleteDoc(request, "CS17 Saved Remark", name);
 		await cleanupTestGrades(request, cohort.name);

@@ -8,7 +8,7 @@ import {
 	generateProfileLastName,
 	getProfileForUser,
 } from "../helpers/cs17";
-import { deleteDoc } from "../helpers/frappe";
+import { deleteDoc, getList } from "../helpers/frappe";
 
 const studentEmail = `e2e-student-${Date.now()}@e2e.cs17.test`;
 
@@ -22,12 +22,15 @@ test.describe("Add students from a CSV file", () => {
 	});
 
 	test.afterAll(async ({ request }) => {
-		const profile = await getProfileForUser(request, studentEmail);
-		if (profile) {
-			await deleteTestProfile(request, profile.name);
+		const [user] = await getList<{ name: string }>(request, "User", {
+			filters: { email: studentEmail },
+		});
+		if (user) {
+			const profile = await getProfileForUser(request, user.name);
+			if (profile) await deleteTestProfile(request, profile.name);
 			await deleteTestUser(request, studentEmail);
 		}
-		await deleteTestUser(request, existingUser.name);
+		await deleteTestUser(request, existingUser.email);
 		await deleteDoc(request, "CS17 Cohort", cohort.name);
 	});
 

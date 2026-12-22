@@ -5,7 +5,7 @@ import csv
 import io
 
 import frappe
-from frappe.tests.utils import FrappeTestCase
+from frappe.tests import IntegrationTestCase
 
 from cs17_portal import api
 from cs17_portal.gradebook import download_gradebook
@@ -16,7 +16,7 @@ def read_csv() -> list:
 	return list(csv.reader(io.StringIO(frappe.response.result)))
 
 
-class TestGradebook(FrappeTestCase):
+class TestGradebook(IntegrationTestCase):
 	@classmethod
 	def setUpClass(cls):
 		super().setUpClass()

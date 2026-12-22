@@ -15,7 +15,8 @@ def allow_submission_files() -> None:
 
 
 def remove_helpdesk_home_pages() -> None:
+	portal_settings = frappe.db.get_singles_dict("Portal Settings")
 	for field, value in {"default_portal_home": "/helpdesk", "default_role": "HD Customer"}.items():
-		if frappe.db.get_single_value("Portal Settings", field) == value:
+		if portal_settings.get(field) == value:
 			frappe.db.set_single_value("Portal Settings", field, "")
 	frappe.db.set_value("Role", {"home_page": "/helpdesk"}, "home_page", "")

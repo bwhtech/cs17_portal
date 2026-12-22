@@ -2,7 +2,7 @@
 # See license.txt
 
 import frappe
-from frappe.tests.utils import FrappeTestCase
+from frappe.tests import IntegrationTestCase
 from frappe.utils import add_to_date, get_datetime, now_datetime
 
 from cs17_portal import api, coding_exam, tasks
@@ -15,7 +15,7 @@ def from_now(**kwargs) -> str:
 	return str(add_to_date(now_datetime(), **kwargs))
 
 
-class TestCodingExam(FrappeTestCase):
+class TestCodingExam(IntegrationTestCase):
 	@classmethod
 	def setUpClass(cls):
 		super().setUpClass()

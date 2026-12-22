@@ -2,13 +2,13 @@
 # See license.txt
 
 import frappe
-from frappe.tests.utils import FrappeTestCase
+from frappe.tests import IntegrationTestCase
 
 from cs17_portal import api
 from cs17_portal.tests.test_api import make_assignment, make_cohort, make_profile, make_submission, make_user
 
 
-class TestCohortSubmissionsPaging(FrappeTestCase):
+class TestCohortSubmissionsPaging(IntegrationTestCase):
 	@classmethod
 	def setUpClass(cls):
 		super().setUpClass()

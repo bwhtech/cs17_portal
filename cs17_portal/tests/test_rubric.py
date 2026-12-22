@@ -4,7 +4,7 @@
 from unittest.mock import patch
 
 import frappe
-from frappe.tests.utils import FrappeTestCase
+from frappe.tests import IntegrationTestCase
 
 from cs17_portal import api
 from cs17_portal.rubric import get_rubric
@@ -14,7 +14,7 @@ RUBRIC = [{"criterion": "Logic", "marks": 5}, {"criterion": "Style", "marks": 15
 SCORES = [{"criterion": "Logic", "marks": 4}, {"criterion": "Style", "marks": 12}]
 
 
-class TestRubric(FrappeTestCase):
+class TestRubric(IntegrationTestCase):
 	@classmethod
 	def setUpClass(cls):
 		super().setUpClass()

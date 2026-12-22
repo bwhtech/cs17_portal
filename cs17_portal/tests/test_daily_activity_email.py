@@ -4,7 +4,7 @@
 from unittest.mock import patch
 
 import frappe
-from frappe.tests.utils import FrappeTestCase
+from frappe.tests import IntegrationTestCase
 
 from cs17_portal import api
 from cs17_portal.tasks import send_daily_activity_email
@@ -14,13 +14,14 @@ from cs17_portal.tests.test_api import make_cohort, make_profile, make_user
 def email_sent_to(user: str) -> dict | None:
 	with patch.object(frappe, "sendmail") as sendmail:
 		send_daily_activity_email()
+	email = frappe.db.get_value("User", user, "email")
 	return next(
-		(call.kwargs["args"] for call in sendmail.call_args_list if call.kwargs["recipients"] == [user]),
+		(call.kwargs["args"] for call in sendmail.call_args_list if call.kwargs["recipients"] == [email]),
 		None,
 	)
 
 
-class TestDailyActivityEmail(FrappeTestCase):
+class TestDailyActivityEmail(IntegrationTestCase):
 	@classmethod
 	def setUpClass(cls):
 		super().setUpClass()

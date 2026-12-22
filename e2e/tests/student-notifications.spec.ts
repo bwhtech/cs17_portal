@@ -8,13 +8,13 @@ test.describe("Student notifications", () => {
 	let notification: { name: string };
 
 	test.beforeAll(async ({ request }) => {
-		const { cohort, email } = JSON.parse(
+		const { cohort, user } = JSON.parse(
 			fs.readFileSync("e2e/.auth/student-info.json", "utf-8")
 		);
 		assignment = await createTestAssignment(request, { cohort });
 		notification = await createDoc(request, "Notification Log", {
 			type: "Alert",
-			for_user: email,
+			for_user: user,
 			subject: `Due in 24 hours: ${assignment.title}`,
 			document_type: "CS17 Assignment",
 			document_name: assignment.name,

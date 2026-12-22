@@ -2,13 +2,13 @@
 # See license.txt
 
 import frappe
-from frappe.tests.utils import FrappeTestCase
+from frappe.tests import IntegrationTestCase
 
 from cs17_portal import viva
 from cs17_portal.tests.test_api import make_cohort, make_profile, make_user
 
 
-class TestViva(FrappeTestCase):
+class TestViva(IntegrationTestCase):
 	@classmethod
 	def setUpClass(cls):
 		super().setUpClass()
@@ -130,8 +130,9 @@ class TestViva(FrappeTestCase):
 			viva.get_viva(self.viva.name)
 
 	def test_students_whose_user_is_disabled_are_left_out(self):
-		make_profile("Student", self.viva.cohort, make_user("left611@cs17test.com"), "Left 611")
-		frappe.db.set_value("User", "left611@cs17test.com", "enabled", 0)
+		student_user = make_user("left611@cs17test.com")
+		make_profile("Student", self.viva.cohort, student_user, "Left 611")
+		frappe.db.set_value("User", student_user, "enabled", 0)
 
 		self.assertEqual(
 			[row["student"] for row in viva.get_viva(self.viva.name)["students"]], [self.student]

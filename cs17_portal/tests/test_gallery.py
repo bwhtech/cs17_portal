@@ -4,7 +4,7 @@
 import base64
 
 import frappe
-from frappe.tests.utils import FrappeTestCase
+from frappe.tests import IntegrationTestCase
 
 from cs17_portal import api, gallery
 from cs17_portal.tests.test_api import make_cohort, make_profile, make_user
@@ -14,7 +14,7 @@ MAZE_GAME = make_zip({"project.json": b'{"targets": []}'})
 PAGE_WITH_SCRIPT = b"<script>alert(document.cookie)</script>"
 
 
-class TestGallery(FrappeTestCase):
+class TestGallery(IntegrationTestCase):
 	@classmethod
 	def setUpClass(cls):
 		super().setUpClass()
