@@ -59,6 +59,8 @@ app_license = "mit"
 # application home page (will override Website Settings)
 # home_page = "login"
 
+get_website_user_home_page = "cs17_portal.home_page.get_home_page_after_login"
+
 # website user home page (by Role)
 # role_home_page = {
 # 	"Role": "home_page"
