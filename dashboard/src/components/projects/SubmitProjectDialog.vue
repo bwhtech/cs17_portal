@@ -82,18 +82,20 @@ import { frappeErrorMessage } from '@/lib/frappeError'
 import { trySubmit } from '@/lib/trySubmit'
 import type { CS17Assignment, ProjectType, StudentAssignmentsResponse } from '@/types'
 
+type SubmittedType = Exclude<ProjectType, 'Web'>
+
 const props = defineProps<{
 	open: boolean
 	/** The `CS17 Project` being submitted. */
 	project: string
-	projectType: ProjectType
+	projectType: SubmittedType
 	/** From `?assignment=` — skips the picker when it names a listed assignment. */
 	presetAssignment?: string | null
 }>()
 
 const emit = defineEmits<{ 'update:open': [value: boolean] }>()
 
-const SUBMIT_METHODS: Record<ProjectType, string> = {
+const SUBMIT_METHODS: Record<SubmittedType, string> = {
 	Scratch: 'submit_scratch_project',
 	Python: 'submit_python_project',
 }

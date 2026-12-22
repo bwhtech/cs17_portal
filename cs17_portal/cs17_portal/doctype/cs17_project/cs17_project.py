@@ -22,8 +22,9 @@ class CS17Project(Document):
 		last_saved_at: DF.Datetime | None
 		profile: DF.Link
 		project_title: DF.Data
-		project_type: DF.Literal["Scratch", "Python"]
+		project_type: DF.Literal["Scratch", "Python", "Web"]
 		sb3_file: DF.Attach | None
+		site_file: DF.Attach | None
 		thumbnail: DF.AttachImage | None
 	# end: auto-generated types
 

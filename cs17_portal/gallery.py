@@ -6,10 +6,13 @@ from frappe import _
 from cs17_portal.api import (
 	attach_private_file,
 	get_current_faculty,
+	read_project_file,
 	require_current_profile,
 	require_current_student,
 	require_owned_project,
 )
+from cs17_portal.submission_archive import read_archive
+from cs17_portal.web_project import read_site
 
 SHARED_PROJECT_FIELDS = [
 	"name",
@@ -42,16 +45,6 @@ def require_shared_project(project: str, fields: list) -> frappe._dict:
 	return shared[0]
 
 
-def read_project_file(project: str, file_url: str) -> tuple[str, bytes]:
-	file_doc = frappe.get_doc(
-		"File", {"file_url": file_url, "attached_to_doctype": "CS17 Project", "attached_to_name": project}
-	)
-	try:
-		return file_doc.file_name, file_doc.get_content(encodings=())
-	except FileNotFoundError:
-		frappe.throw(_("This project's file is missing."), frappe.DoesNotExistError)
-
-
 @frappe.whitelist(methods=["GET"])
 def get_shared_projects() -> list:
 	return frappe.get_all(
@@ -64,10 +57,12 @@ def get_shared_projects() -> list:
 
 @frappe.whitelist(methods=["GET"])
 def get_shared_project(project: str) -> dict:
-	shared = require_shared_project(project, [*SHARED_PROJECT_FIELDS, "code", "sb3_file"])
+	shared = require_shared_project(project, [*SHARED_PROJECT_FIELDS, "code", "sb3_file", "site_file"])
 	shared.content = (
 		base64.b64encode(read_project_file(project, shared.sb3_file)[1]).decode() if shared.sb3_file else None
 	)
+	if shared.project_type == "Web":
+		shared.files = read_archive(read_site(project, shared.site_file))
 	return shared
 
 
@@ -101,10 +96,11 @@ def copy_shared_project(project: str) -> dict:
 			"is_shared": 0,
 			"sb3_file": None,
 			"thumbnail": None,
+			"site_file": None,
 		}
 	)
 	copy.insert(ignore_permissions=True)
-	for field in ("sb3_file", "thumbnail"):
+	for field in ("sb3_file", "thumbnail", "site_file"):
 		if source.get(field):
 			file_name, content = read_project_file(project, source.get(field))
 			copy.db_set(

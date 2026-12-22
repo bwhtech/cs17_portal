@@ -1,5 +1,7 @@
 import { useSession } from '@/composables/useSession'
-import type { CS17Project } from '@/types'
+import type { CS17Project, ProjectType } from '@/types'
+
+const EDITOR_PATHS: Record<ProjectType, string> = { Scratch: 'edit', Python: 'code', Web: 'web' }
 
 export function useProjectsPath(): string {
 	const { isFaculty } = useSession()
@@ -10,5 +12,5 @@ export function projectEditorPath(
 	projectsPath: string,
 	project: Pick<CS17Project, 'name' | 'project_type'>,
 ): string {
-	return `${projectsPath}/${project.name}/${project.project_type === 'Python' ? 'code' : 'edit'}`
+	return `${projectsPath}/${project.name}/${EDITOR_PATHS[project.project_type]}`
 }

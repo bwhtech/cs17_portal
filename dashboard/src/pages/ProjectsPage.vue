@@ -67,6 +67,11 @@ import { trySubmit } from '@/lib/trySubmit'
 import type { CS17Project, ProjectType } from '@/types'
 
 const PROJECT_NAME_LENGTH = 140
+const NAME_EXAMPLES: Record<ProjectType, string> = {
+	Scratch: 'Maze game',
+	Python: 'Number guessing game',
+	Web: 'My school page',
+}
 
 const router = useRouter()
 const { isDesktop } = useBreakpoint()
@@ -130,6 +135,11 @@ const newProjectOptions = [
 		icon: 'lucide-code',
 		onClick: () => promptForNewProject('Python'),
 	},
+	{
+		label: 'Web project',
+		icon: 'lucide-globe',
+		onClick: () => promptForNewProject('Web'),
+	},
 ]
 
 /**
@@ -143,7 +153,7 @@ function promptForNewProject(projectType: ProjectType) {
 			{
 				name: 'project_title',
 				label: 'Project name',
-				placeholder: projectType === 'Python' ? 'Number guessing game' : 'Maze game',
+				placeholder: NAME_EXAMPLES[projectType],
 				required: true,
 				validate: projectNameError,
 			},

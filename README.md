@@ -39,6 +39,8 @@ SITE_HOST=cs17.localhost:8000 yarn test:e2e
 
 [docs/zip-preview.md](docs/zip-preview.md) explains how a ZIP submission is opened in the portal, for faculty and for students.
 
+[docs/web-projects.md](docs/web-projects.md) explains how students build and share HTML and CSS pages.
+
 ### Contributing
 
 This app uses `pre-commit` for code formatting and linting. Please [install pre-commit](https://pre-commit.com/#installation) and enable it for this repository:

@@ -15,10 +15,7 @@
 			/>
 			<span
 				v-else
-				:class="[
-					project.project_type === 'Python' ? 'lucide-code' : 'lucide-blocks',
-					'size-8 text-ink-gray-4',
-				]"
+				:class="[TYPE_ICONS[project.project_type], 'size-8 text-ink-gray-4']"
 				aria-hidden="true"
 			/>
 		</span>
@@ -41,6 +38,13 @@
 import { computed, ref } from 'vue'
 import { formatDateTime } from '@/lib/dates'
 import type { SharedProject } from '@/components/gallery/sharedProject'
+import type { ProjectType } from '@/types'
+
+const TYPE_ICONS: Record<ProjectType, string> = {
+	Scratch: 'lucide-blocks',
+	Python: 'lucide-code',
+	Web: 'lucide-globe',
+}
 
 const props = defineProps<{ project: SharedProject }>()
 
