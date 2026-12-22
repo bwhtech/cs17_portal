@@ -11,6 +11,8 @@ export {}
 /* prettier-ignore */
 declare module 'vue' {
   export interface GlobalComponents {
+    ActivityCalendar: typeof import('./src/components/students/ActivityCalendar.vue')['default']
+    ActivityWeek: typeof import('./src/components/reports/ActivityWeek.vue')['default']
     AddExamTimeDialog: typeof import('./src/components/exams/faculty/AddExamTimeDialog.vue')['default']
     AddGuardianDialog: typeof import('./src/components/guardian/AddGuardianDialog.vue')['default']
     AISettings: typeof import('./src/components/settings/AISettings.vue')['default']
@@ -43,6 +45,7 @@ declare module 'vue' {
     CodeReplay: typeof import('./src/components/grading/CodeReplay.vue')['default']
     CodingExamFormDialog: typeof import('./src/components/exams/faculty/CodingExamFormDialog.vue')['default']
     CollapsibleSection: typeof import('./src/components/common/CollapsibleSection.vue')['default']
+    CommonErrors: typeof import('./src/components/reports/CommonErrors.vue')['default']
     CopyAssignmentsDialog: typeof import('./src/components/faculty/CopyAssignmentsDialog.vue')['default']
     DashboardCard: typeof import('./src/components/faculty/DashboardCard.vue')['default']
     DataTable: typeof import('./src/components/common/DataTable.vue')['default']
@@ -64,6 +67,7 @@ declare module 'vue' {
     ExamWorkspace: typeof import('./src/components/exams/ExamWorkspace.vue')['default']
     ExplanationRequestCard: typeof import('./src/components/assignments/ExplanationRequestCard.vue')['default']
     FacultyAvatar: typeof import('./src/components/faculty/FacultyAvatar.vue')['default']
+    FileBrowser: typeof import('./src/components/common/FileBrowser.vue')['default']
     FlawlessCelebration: typeof import('./src/components/python/FlawlessCelebration.vue')['default']
     GalleryCard: typeof import('./src/components/gallery/GalleryCard.vue')['default']
     GalleryProjectDialog: typeof import('./src/components/gallery/GalleryProjectDialog.vue')['default']
@@ -77,6 +81,7 @@ declare module 'vue' {
     LoadError: typeof import('./src/components/common/LoadError.vue')['default']
     MarkdownHtml: typeof import('./src/components/common/MarkdownHtml.vue')['default']
     MarkdownText: typeof import('./src/components/common/MarkdownText.vue')['default']
+    NotStartedList: typeof import('./src/components/reports/NotStartedList.vue')['default']
     PageBody: typeof import('./src/components/common/PageBody.vue')['default']
     PageSkeleton: typeof import('./src/components/common/PageSkeleton.vue')['default']
     PanelLayout: typeof import('./src/components/settings/PanelLayout.vue')['default']
@@ -116,8 +121,10 @@ declare module 'vue' {
     SolutionsCard: typeof import('./src/components/faculty/SolutionsCard.vue')['default']
     SolutionsDialog: typeof import('./src/components/faculty/SolutionsDialog.vue')['default']
     SolutionTabs: typeof import('./src/components/python/SolutionTabs.vue')['default']
+    StuckHistory: typeof import('./src/components/students/StuckHistory.vue')['default']
     StudentActivityDialog: typeof import('./src/components/reports/StudentActivityDialog.vue')['default']
     StudentCodeComments: typeof import('./src/components/assignments/StudentCodeComments.vue')['default']
+    StudentDay: typeof import('./src/components/reports/StudentDay.vue')['default']
     StudentGuardians: typeof import('./src/components/guardian/StudentGuardians.vue')['default']
     StudentImport: typeof import('./src/components/settings/StudentImport.vue')['default']
     SubmissionAssignees: typeof import('./src/components/faculty/SubmissionAssignees.vue')['default']
@@ -144,5 +151,7 @@ declare module 'vue' {
     VivaStudentDialog: typeof import('./src/components/faculty/VivaStudentDialog.vue')['default']
     VoiceNoteRecorder: typeof import('./src/components/feedback/VoiceNoteRecorder.vue')['default']
     VoiceRemarkPlayer: typeof import('./src/components/assignments/VoiceRemarkPlayer.vue')['default']
+    WebCodeEditor: typeof import('./src/components/web/WebCodeEditor.vue')['default']
+    WebPreview: typeof import('./src/components/web/WebPreview.vue')['default']
   }
 }

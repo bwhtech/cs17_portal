@@ -12,6 +12,8 @@
     "preview": "vite preview"
   },
   "dependencies": {
+    "@codemirror/lang-css": "^6.3.0",
+    "@codemirror/lang-html": "^6.4.9",
     "@codemirror/lang-python": "^6.1.6",
     "@codemirror/language": "^6.0.0",
     "@codemirror/state": "^6.0.0",

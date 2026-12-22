@@ -29,6 +29,11 @@
 				:blank="!sb3"
 				read-only
 			/>
+			<FileBrowser
+				v-else-if="loaded.project_type === 'Web'"
+				:files="loaded.files ?? []"
+				empty-title="This project has no files"
+			/>
 			<GalleryPythonView v-else :code="loaded.code ?? ''" />
 		</div>
 
@@ -62,12 +67,14 @@
 import { computed, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { Button, Dialog, ErrorMessage, Skeleton, toast, useCall } from 'frappe-ui'
+import FileBrowser from '@/components/common/FileBrowser.vue'
 import LoadError from '@/components/common/LoadError.vue'
 import GalleryPythonView from '@/components/gallery/GalleryPythonView.vue'
 import ScratchFrame from '@/components/scratch/ScratchFrame.vue'
 import { useLoadFailed } from '@/composables/useLoadFailed'
 import { projectEditorPath, useProjectsPath } from '@/composables/useProjectsPath'
 import { useSession } from '@/composables/useSession'
+import type { ArchiveEntry } from '@/lib/archive'
 import { frappeErrorMessage, isRefusal } from '@/lib/frappeError'
 import { base64ToArrayBuffer } from '@/lib/scratch'
 import { trySubmit } from '@/lib/trySubmit'
@@ -77,6 +84,7 @@ import type { ProjectType } from '@/types'
 interface SharedProjectContent extends SharedProject {
 	code: string | null
 	content: string | null
+	files?: ArchiveEntry[]
 }
 
 const props = defineProps<{ open: boolean; project: SharedProject }>()

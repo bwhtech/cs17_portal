@@ -16,7 +16,14 @@
 					class="h-full w-full object-cover"
 					@error="thumbnailFailed = true"
 				/>
-				<span v-else class="lucide-blocks size-8 text-ink-gray-4" aria-hidden="true" />
+				<span
+					v-else
+					:class="[
+						project.project_type === 'Web' ? 'lucide-globe' : 'lucide-blocks',
+						'size-8 text-ink-gray-4',
+					]"
+					aria-hidden="true"
+				/>
 			</div>
 			<div
 				class="p-3"

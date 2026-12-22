@@ -21,13 +21,15 @@ refused.
 
 | In the archive | What the viewer shows |
 |---|---|
-| A text file | Its text. |
+| An HTML file | The page, with the stylesheets and images from the archive. **Code** shows its text. |
+| Any other text file | Its text. |
 | An image (PNG, JPG, JPEG, GIF, WEBP) | The image. |
 | Anything else | The name and size, with "No preview for this file". |
 
 - `.zip`, `.tar.gz` and `.tgz` archives are read.
-- A file larger than 512 KB is listed but not shown. So is any file once 8 MB of previews
-  have been read from one archive.
+- An archive with an `index.html` opens on that page. JavaScript in it does not run.
+- An image larger than 2 MB, or any other file larger than 512 KB, is listed but not shown. So
+  is any file once 8 MB of previews have been read from one archive.
 - An archive with more than 1,000 entries, or more than 200 MB unpacked, is not opened. The
   viewer says so and offers the download.
 - An archive that cannot be read gets the same message and the download.
@@ -38,5 +40,6 @@ refused.
 `get_submission_archive` in `cs17_portal/submission_archive.py` reads the file attached to
 the submission and returns the list of entries with their previews. It answers a faculty of
 the assignment's cohort and the student who made the submission. Nothing is unpacked to
-disk. The dashboard side is `components/grading/ArchiveViewer.vue`, used by
+disk. The dashboard side is `components/grading/ArchiveViewer.vue`, which shows the files with
+`components/common/FileBrowser.vue`. It is used by
 `components/grading/SubmissionPlayer.vue` and `components/assignments/SubmissionPreviewDialog.vue`.

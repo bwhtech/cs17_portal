@@ -37,6 +37,12 @@ const routes: RouteRecordRaw[] = [
 		component: () => import('@/pages/PythonEditorPage.vue'),
 		props: true,
 	},
+	{
+		path: '/projects/:id/web',
+		name: 'WebEditor',
+		component: () => import('@/pages/WebEditorPage.vue'),
+		props: true,
+	},
 	{ path: '/results', name: 'Results', component: () => import('@/pages/ResultsPage.vue') },
 	{
 		path: '/results/:resultId',
@@ -116,6 +122,12 @@ const routes: RouteRecordRaw[] = [
 		path: '/faculty/projects/:id/code',
 		name: 'FacultyPythonEditor',
 		component: () => import('@/pages/PythonEditorPage.vue'),
+		props: true,
+	},
+	{
+		path: '/faculty/projects/:id/web',
+		name: 'FacultyWebEditor',
+		component: () => import('@/pages/WebEditorPage.vue'),
 		props: true,
 	},
 	{

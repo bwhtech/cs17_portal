@@ -621,6 +621,16 @@ def replace_project_file(
 		frappe.delete_doc("File", file_name, ignore_permissions=True)
 
 
+def read_project_file(project: str, file_url: str) -> tuple[str, bytes]:
+	file_doc = frappe.get_doc(
+		"File", {"file_url": file_url, "attached_to_doctype": "CS17 Project", "attached_to_name": project}
+	)
+	try:
+		return file_doc.file_name, file_doc.get_content(encodings=())
+	except FileNotFoundError:
+		frappe.throw(_("This project's file is missing."), frappe.DoesNotExistError)
+
+
 @frappe.whitelist(methods=["POST"])
 def create_project(project_title: str, assignment: str | None = None, project_type: str = "Scratch") -> dict:
 	profile = require_current_profile()

@@ -21,6 +21,7 @@ from cs17_portal.cs17_portal.doctype.cs17_assignment_submission.cs17_assignment_
 MAX_ENTRIES = 1000
 MAX_UNPACKED_SIZE = 200 * 1024 * 1024
 MAX_PREVIEW_SIZE = 512 * 1024
+MAX_IMAGE_PREVIEW_SIZE = 2 * 1024 * 1024
 MAX_PREVIEW_TOTAL = 8 * 1024 * 1024
 
 
@@ -80,7 +81,9 @@ def read_archive(content: bytes) -> list[dict]:
 				"preview": None,
 				"content": None,
 			}
-			if read and size <= min(MAX_PREVIEW_SIZE, preview_left):
+			is_image = path.lower().endswith(SUBMISSION_EXTENSIONS["Image"])
+			max_size = MAX_IMAGE_PREVIEW_SIZE if is_image else MAX_PREVIEW_SIZE
+			if read and size <= min(max_size, preview_left):
 				entry["preview"], entry["content"] = preview_of(path, read)
 				preview_left -= size
 			entries.append(entry)

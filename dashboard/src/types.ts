@@ -214,9 +214,9 @@ export interface NotificationLog {
 	creation: string
 }
 
-export type ProjectType = 'Scratch' | 'Python'
+export type ProjectType = 'Scratch' | 'Python' | 'Web'
 
-/** `CS17 Project` — a saved Scratch project or Python program. */
+/** `CS17 Project` — a saved Scratch project, Python program or web page. */
 export interface CS17Project {
 	name: string
 	project_title: string
