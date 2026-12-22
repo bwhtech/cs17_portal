@@ -10,6 +10,8 @@ Web project opens an editor with the code on one side and the page on the other.
   sub folders.
 - The page follows the code as it is typed. The work saves by itself.
 - Links between the pages of the project work. A link to another website opens in a new tab.
+- **Full screen** shows the page alone on the whole screen, in the editor and in the Gallery. Esc
+  goes back. Browsers that cannot do this, such as Safari on an iPhone, do not show the button.
 - A note under the page names a file the page asks for that is not in the project.
 - **Share with class** on the project card puts it in the Gallery. Classmates see the page and
   its code, and can make their own copy.

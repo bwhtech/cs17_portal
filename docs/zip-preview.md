@@ -21,7 +21,7 @@ refused.
 
 | In the archive | What the viewer shows |
 |---|---|
-| An HTML file | The page, with the stylesheets and images from the archive. **Code** shows its text. |
+| An HTML file | The page, with the stylesheets and images from the archive. **Code** shows its text, **Full screen** the page alone. |
 | Any other text file | Its text. |
 | An image (PNG, JPG, JPEG, GIF, WEBP) | The image. |
 | Anything else | The name and size, with "No preview for this file". |

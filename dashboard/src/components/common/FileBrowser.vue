@@ -55,10 +55,19 @@
 						:options="PAGE_VIEWS"
 						aria-label="Show this page as"
 					/>
+					<Button
+						v-if="showsAsPage && pageView === 'page' && canFullScreen"
+						variant="ghost"
+						icon="lucide-maximize"
+						aria-label="Full screen"
+						tooltip="Full screen"
+						@click="preview?.showFullScreen()"
+					/>
 				</div>
 
 				<WebPreview
 					v-if="showsAsPage && pageView === 'page'"
+					ref="preview"
 					class="min-h-0 flex-1"
 					:files="files"
 					:page="selected.path"
@@ -97,8 +106,8 @@
 </template>
 
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue'
-import { TabButtons, Tree, type TreeNode } from 'frappe-ui'
+import { computed, ref, useTemplateRef, watch } from 'vue'
+import { Button, TabButtons, Tree, type TreeNode } from 'frappe-ui'
 import EmptyState from '@/components/common/EmptyState.vue'
 import WebPreview from '@/components/web/WebPreview.vue'
 import {
@@ -124,6 +133,8 @@ const nodes = computed(() => buildArchiveTree(props.files))
 const expanded = ref<string[]>([])
 const selectedPath = ref<string | null>(null)
 const pageView = ref('page')
+const preview = useTemplateRef('preview')
+const canFullScreen = document.fullscreenEnabled
 
 watch(
 	nodes,

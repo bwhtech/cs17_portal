@@ -53,6 +53,12 @@ function openLink(href: string) {
 	else toast.info(`${path} is not a page in these files.`)
 }
 
+function showFullScreen() {
+	frame.value?.requestFullscreen().catch(() => toast.error('Could not open full screen.'))
+}
+
+defineExpose({ showFullScreen })
+
 onMounted(() => window.addEventListener('message', onMessage))
 onBeforeUnmount(() => window.removeEventListener('message', onMessage))
 </script>
