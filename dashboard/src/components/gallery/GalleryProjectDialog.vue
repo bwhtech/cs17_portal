@@ -32,6 +32,7 @@
 			<FileBrowser
 				v-else-if="loaded.project_type === 'Web'"
 				:files="loaded.files ?? []"
+				allow-autoplay
 				empty-title="This project has no files"
 			/>
 			<GalleryPythonView v-else :code="loaded.code ?? ''" />
