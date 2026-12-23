@@ -31,7 +31,7 @@ class TestTimetable(IntegrationTestCase):
 	def setUp(self):
 		# Each test rolls back only with the class, so clear what the others left.
 		frappe.db.delete("CS17 Exam", {"cohort": self.cohort})
-		for doctype in ("CS17 Break Month", "CS17 Timetable Topic"):
+		for doctype in ("CS17 Break Month", "CS17 Timetable Topic", "CS17 Holiday"):
 			frappe.db.delete(doctype, {"parent": self.cohort, "parenttype": "CS17 Cohort"})
 		# Q1 is January to March 2026.
 		frappe.db.set_value("CS17 Cohort", self.cohort, "start_date", "2026-01-12")
@@ -108,6 +108,7 @@ class TestTimetable(IntegrationTestCase):
 				lambda: timetable.delete_class(self.cohort, "Q1", class_name),
 				lambda: self.save_topics({"Python": "Loops"}),
 				lambda: timetable.save_breaks(self.cohort, ["2026-02-01"]),
+				lambda: timetable.save_holidays(self.cohort, "2026-02-01", []),
 			):
 				with self.assertRaises(frappe.PermissionError):
 					action()
@@ -375,3 +376,33 @@ class TestTimetable(IntegrationTestCase):
 		timetable.save_breaks(self.cohort, ["2026-02-01"])
 		with self.assertRaisesRegex(frappe.ValidationError, "February 2026 is a break month"):
 			self.save_exam(exam, {"subject": "PY703", "date": "2026-02-17"})
+
+	def test_holidays_are_set_a_month_at_a_time(self):
+		republic_day = {"date": "2026-01-26", "title": "Republic Day"}
+		timetable.save_holidays(self.cohort, "2026-01-01", [republic_day])
+		timetable.save_holidays(
+			self.cohort,
+			"2026-03-01",
+			[{"date": "2026-03-20", "title": "Eid"}, {"date": "2026-03-04", "title": " Holi "}],
+		)
+		timetable.save_holidays(self.cohort, "2026-02-01", [])
+
+		frappe.set_user(self.student_user)
+		self.assertEqual(
+			[
+				[(row["date"], row["title"]) for row in month["holidays"]]
+				for month in timetable.get_my_timetable("Q1")["months"]
+			],
+			[[("2026-01-26", "Republic Day")], [], [("2026-03-04", "Holi"), ("2026-03-20", "Eid")]],
+		)
+
+		frappe.set_user(self.faculty_user)
+		timetable.save_holidays(self.cohort, "2026-03-01", [])
+		self.assertEqual([len(month["holidays"]) for month in self.read()["months"]], [1, 0, 0])
+		for holiday, message in (
+			({"date": "2026-03-04", "title": " "}, "needs a name and a date"),
+			({"date": "", "title": "Holi"}, "needs a name and a date"),
+			({"date": "2026-04-01", "title": "Holi"}, "must be in March 2026"),
+		):
+			with self.assertRaisesRegex(frappe.ValidationError, message):
+				timetable.save_holidays(self.cohort, "2026-03-01", [holiday])

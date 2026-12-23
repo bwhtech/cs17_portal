@@ -138,12 +138,25 @@ test.describe("Timetable", () => {
 			await expect(exam).toContainText(result.examName);
 		});
 
+		await test.step("add a holiday", async () => {
+			await page.getByRole("button", { name: "Edit holidays" }).click();
+			const dialog = page.getByRole("dialog", { name: "Holidays in March 2026" });
+			await dialog.getByLabel("Name of holiday 1").fill("Holi");
+			await dialog.getByRole("button", { name: "Save" }).click();
+			await expect(dialog.getByText("needs a name and a date")).toBeVisible();
+			await dialog.getByPlaceholder("Date").fill("4 Mar 2026");
+			await dialog.getByPlaceholder("Date").press("Enter");
+			await dialog.getByRole("button", { name: "Save" }).click();
+			await expect(dialog).toBeHidden();
+			await expect(page.getByRole("listitem").filter({ hasText: "Holi" })).toContainText(
+				"4"
+			);
+		});
+
 		await test.step("another quarter has its own timetable and months", async () => {
 			await page.getByRole("radio", { name: "Q2" }).click();
 			await expect(page.getByText("No timetable for Q2 yet")).toBeVisible();
-			await expect(
-				page.getByRole("heading", { name: "Topics in April 2026" })
-			).toBeVisible();
+			await expect(page.getByRole("radio", { name: "April" })).toBeVisible();
 			await page.getByRole("radio", { name: "Q1" }).click();
 			await expect(time(page, "10:00")).toContainText("English");
 		});
@@ -165,6 +178,10 @@ test.describe("Timetable", () => {
 			await expect(studentPage.getByRole("button", { name: "Edit topics" })).toHaveCount(0);
 			await expect(studentPage.getByText(result.subjectName)).toBeVisible();
 			await expect(studentPage.getByRole("button", { name: "Edit exams" })).toHaveCount(0);
+			await expect(studentPage.getByText("Holi", { exact: true })).toBeVisible();
+			await expect(studentPage.getByRole("button", { name: "Edit holidays" })).toHaveCount(
+				0
+			);
 			await expect(studentPage.locator("table button")).toHaveCount(0);
 			await expect(studentPage.getByRole("button", { name: "Edit times" })).toHaveCount(0);
 			await context.close();

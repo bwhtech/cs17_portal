@@ -1,4 +1,4 @@
-<!-- The months of one quarter: what is taught, and when the exams are. -->
+<!-- The months of one quarter: what is taught, and when the exams and holidays are. -->
 <template>
 	<div class="space-y-4">
 		<div class="flex items-center gap-2 md:grid md:grid-cols-[1fr_20rem_1fr]">
@@ -19,7 +19,6 @@
 		</div>
 		<div class="grid gap-4 md:grid-cols-3">
 			<MonthTopics
-				class="md:col-span-2"
 				:timetable="timetable"
 				:month="month"
 				:editable="editable && timetable.slots.length > 0"
@@ -31,6 +30,11 @@
 				:editable="editable"
 				@edit="emit('editExams', month)"
 			/>
+			<MonthHolidays
+				:month="month"
+				:editable="editable"
+				@edit="emit('editHolidays', month)"
+			/>
 		</div>
 	</div>
 </template>
@@ -39,6 +43,7 @@
 import { computed, ref } from 'vue'
 import { Button, TabButtons } from 'frappe-ui'
 import ExamDates from '@/components/timetable/ExamDates.vue'
+import MonthHolidays from '@/components/timetable/MonthHolidays.vue'
 import MonthTopics from '@/components/timetable/MonthTopics.vue'
 import { type Timetable, type TimetableMonth } from '@/components/timetable/timetable'
 import { dayjs } from '@/lib/dates'
@@ -49,6 +54,7 @@ const props = defineProps<{ timetable: Timetable; editable: boolean }>()
 const emit = defineEmits<{
 	editTopics: [month: TimetableMonth]
 	editExams: [month: TimetableMonth]
+	editHolidays: [month: TimetableMonth]
 	editBreaks: []
 }>()
 
