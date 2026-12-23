@@ -4,6 +4,7 @@
 			ref="frame"
 			:srcdoc="built.html"
 			sandbox="allow-scripts allow-popups allow-popups-to-escape-sandbox"
+			:allow="allowAutoplay ? 'autoplay' : undefined"
 			:title="`Preview of ${page}`"
 			class="min-h-0 w-full flex-1 border-0 bg-white [color-scheme:light]"
 			@load="restoreScroll"
@@ -25,7 +26,7 @@ import { computed, onBeforeUnmount, onMounted, useTemplateRef, watch } from 'vue
 import { toast } from 'frappe-ui'
 import { buildWebPage, isWebPage, resolvePath, type WebFile } from '@/lib/webPage'
 
-const props = defineProps<{ files: WebFile[] }>()
+const props = defineProps<{ files: WebFile[]; allowAutoplay?: boolean }>()
 
 const page = defineModel<string>('page', { required: true })
 

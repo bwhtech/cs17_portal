@@ -70,6 +70,7 @@
 					ref="preview"
 					class="min-h-0 flex-1"
 					:files="files"
+					:allow-autoplay="allowAutoplay"
 					:page="selected.path"
 					@update:page="selectedPath = $event"
 				/>
@@ -126,7 +127,7 @@ const PAGE_VIEWS = [
 	{ label: 'Code', value: 'code' },
 ]
 
-const props = defineProps<{ files: ArchiveEntry[]; emptyTitle: string }>()
+const props = defineProps<{ files: ArchiveEntry[]; emptyTitle: string; allowAutoplay?: boolean }>()
 
 const nodes = computed(() => buildArchiveTree(props.files))
 
