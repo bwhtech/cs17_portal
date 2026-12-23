@@ -1,5 +1,5 @@
 <template>
-	<AppHeader title="Timetable">
+	<AppHeader title="Calendar">
 		<template v-if="isFaculty && timetable?.slots.length" #actions>
 			<Button icon-left="lucide-clock" label="Edit times" @click="openTimes" />
 		</template>
@@ -27,7 +27,7 @@
 
 		<LoadError
 			v-if="failed"
-			title="Could not load the timetable"
+			title="Could not load the calendar"
 			:loading="cohortsCall?.loading || timetableCall.loading"
 			@retry="retry"
 		/>
@@ -36,7 +36,7 @@
 			v-else-if="isFaculty && cohortsCall?.data && !cohort"
 			icon="lucide-calendar-days"
 			title="No cohorts yet"
-			description="A timetable belongs to a cohort."
+			description="A calendar belongs to a cohort."
 		/>
 
 		<Skeleton v-else-if="!timetable" class="cs17-delay-in h-96 rounded-6" />
@@ -44,7 +44,7 @@
 		<EmptyState
 			v-else-if="!timetable.slots.length"
 			icon="lucide-calendar-days"
-			:title="quarter ? `No timetable for ${quarter} yet` : 'No timetable yet'"
+			:title="quarter ? `No classes for ${quarter} yet` : 'No classes yet'"
 			:description="
 				isFaculty
 					? 'Set the class times first, then add the classes.'

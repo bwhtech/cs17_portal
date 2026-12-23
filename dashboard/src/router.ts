@@ -6,8 +6,8 @@ const routes: RouteRecordRaw[] = [
 	// Student
 	{ path: '/', name: 'Dashboard', component: () => import('@/pages/DashboardPage.vue') },
 	{
-		path: '/timetable',
-		name: 'Timetable',
+		path: '/calendar',
+		name: 'Calendar',
 		component: () => import('@/pages/TimetablePage.vue'),
 	},
 	{
@@ -68,8 +68,8 @@ const routes: RouteRecordRaw[] = [
 		component: () => import('@/pages/FacultyDashboardPage.vue'),
 	},
 	{
-		path: '/faculty/timetable',
-		name: 'FacultyTimetable',
+		path: '/faculty/calendar',
+		name: 'FacultyCalendar',
 		component: () => import('@/pages/TimetablePage.vue'),
 	},
 	{
@@ -208,6 +208,9 @@ const routes: RouteRecordRaw[] = [
 		component: () => import('@/pages/DevPage.vue'),
 	},
 
+	// The calendar's first address.
+	{ path: '/timetable', redirect: '/calendar' },
+	{ path: '/faculty/timetable', redirect: '/faculty/calendar' },
 	{ path: '/:pathMatch(.*)*', redirect: '/' },
 ]
 

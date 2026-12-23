@@ -61,10 +61,10 @@ test.describe("Timetable", () => {
 	});
 
 	test("faculty edit it and students only see it", async ({ page, browser }) => {
-		await page.goto("/dashboard/faculty/timetable");
+		await page.goto("/dashboard/faculty/calendar");
 		const picker = page.getByRole("combobox", { name: "Cohort" });
 		await expect(
-			page.getByText(/No timetable for Q\d yet/).or(page.locator("table"))
+			page.getByText(/No classes for Q\d yet/).or(page.locator("table"))
 		).toBeVisible();
 		if (await picker.isVisible()) {
 			await picker.click();
@@ -73,7 +73,7 @@ test.describe("Timetable", () => {
 
 		// The cohort starts in January 2026, so Q1 is January to March.
 		await page.getByRole("radio", { name: "Q1" }).click();
-		await expect(page.getByText("No timetable for Q1 yet")).toBeVisible();
+		await expect(page.getByText("No classes for Q1 yet")).toBeVisible();
 
 		await test.step("set the class times", async () => {
 			await page.getByRole("button", { name: "Set class times" }).click();
@@ -155,7 +155,7 @@ test.describe("Timetable", () => {
 
 		await test.step("another quarter has its own timetable and months", async () => {
 			await page.getByRole("radio", { name: "Q2" }).click();
-			await expect(page.getByText("No timetable for Q2 yet")).toBeVisible();
+			await expect(page.getByText("No classes for Q2 yet")).toBeVisible();
 			await expect(page.getByRole("radio", { name: "April" })).toBeVisible();
 			await page.getByRole("radio", { name: "Q1" }).click();
 			await expect(time(page, "10:00")).toContainText("English");
@@ -167,7 +167,9 @@ test.describe("Timetable", () => {
 				form: { usr: student.email, pwd: student.password },
 			});
 			const studentPage = await context.newPage();
+			// The old address still works.
 			await studentPage.goto("/dashboard/timetable");
+			await expect(studentPage).toHaveURL(/\/dashboard\/calendar$/);
 			await studentPage.getByRole("radio", { name: "Q1" }).click();
 			await expect(time(studentPage, "10:00")).toContainText("English");
 			await expect(time(studentPage, "11:30")).toContainText("Activity");
