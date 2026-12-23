@@ -26,6 +26,11 @@ erDiagram
     CS17_Result ||--o{ CS17_Result_Assignment_Score : "assignments"
     CS17_Assignment ||--o{ CS17_Result_Assignment_Score : "assignment"
     CS17_Cohort ||--o{ CS17_Announcement : "cohort (empty = all)"
+    CS17_Cohort ||--o{ CS17_Timetable : "cohort (one per quarter)"
+    CS17_Timetable ||--o{ CS17_Timetable_Slot : "slots"
+    CS17_Timetable ||--o{ CS17_Timetable_Class : "classes"
+    CS17_Cohort ||--o{ CS17_Timetable_Topic : "topics"
+    CS17_Cohort ||--o{ CS17_Break_Month : "break_months"
     CS17_Subject_Pattern ||--o{ CS17_Subject_Pattern_Component : "components"
     CS17_Subject_Pattern ||--o{ CS17_Exam_Subject : "subject_pattern"
     CS17_Exam ||--o{ CS17_Subject_Marks : "exam"
@@ -52,6 +57,30 @@ erDiagram
         Data full_name
         Link cohort FK "CS17 Cohort"
         Link user FK "User"
+    }
+    CS17_Timetable {
+        Link cohort FK "CS17 Cohort"
+        Select quarter "Q1 to Q6, counted from the start of the cohort"
+    }
+    CS17_Break_Month {
+        Date month "first day of a month that no quarter counts"
+    }
+    CS17_Timetable_Topic {
+        Date month "first day of the month"
+        Data subject
+        SmallText topics "one per line"
+    }
+    CS17_Timetable_Slot {
+        Time start_time
+        Time end_time
+    }
+    CS17_Timetable_Class {
+        Select day "Monday to Saturday"
+        Time start_time "start of a slot"
+        Time end_time "end of the same or a later slot"
+        Data subject
+        Data sub_heading
+        Link teacher FK "User"
     }
     CS17_Quarter {
         Data quarter_name PK "Q1, Q2, Q3..."
@@ -120,6 +149,7 @@ erDiagram
     }
     CS17_Exam_Subject {
         Link subject FK "CS17 Subject"
+        Date exam_date
         Float max_marks
         Link subject_pattern FK "CS17 Subject Pattern"
         Link grading_scale FK "CS17 Grading Scale (overrides exam)"

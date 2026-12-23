@@ -9,6 +9,7 @@
  "field_order": [
   "subject",
   "subject_name",
+  "exam_date",
   "max_marks",
   "subject_pattern",
   "grading_scale",
@@ -32,6 +33,14 @@
    "in_list_view": 1,
    "label": "Subject Name",
    "read_only": 1
+  },
+  {
+   "columns": 2,
+   "description": "Shown on the timetable page.",
+   "fieldname": "exam_date",
+   "fieldtype": "Date",
+   "in_list_view": 1,
+   "label": "Exam Date"
   },
   {
    "columns": 1,
@@ -72,7 +81,7 @@
  "index_web_pages_for_search": 1,
  "istable": 1,
  "links": [],
- "modified": "2026-08-13 00:00:00.000000",
+ "modified": "2026-12-23 19:00:00.000000",
  "modified_by": "Administrator",
  "module": "CS17 Portal",
  "name": "CS17 Exam Subject",

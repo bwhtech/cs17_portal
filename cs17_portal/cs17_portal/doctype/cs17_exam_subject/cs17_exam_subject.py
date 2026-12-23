@@ -13,6 +13,7 @@ class CS17ExamSubject(Document):
 	if TYPE_CHECKING:
 		from frappe.types import DF
 
+		exam_date: DF.Date | None
 		examiner: DF.Link | None
 		grading_scale: DF.Link | None
 		max_marks: DF.Float

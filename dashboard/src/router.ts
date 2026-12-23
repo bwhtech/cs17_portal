@@ -6,6 +6,11 @@ const routes: RouteRecordRaw[] = [
 	// Student
 	{ path: '/', name: 'Dashboard', component: () => import('@/pages/DashboardPage.vue') },
 	{
+		path: '/timetable',
+		name: 'Timetable',
+		component: () => import('@/pages/TimetablePage.vue'),
+	},
+	{
 		path: '/assignments',
 		name: 'Assignments',
 		component: () => import('@/pages/AssignmentsPage.vue'),
@@ -61,6 +66,11 @@ const routes: RouteRecordRaw[] = [
 		path: '/faculty',
 		name: 'FacultyDashboard',
 		component: () => import('@/pages/FacultyDashboardPage.vue'),
+	},
+	{
+		path: '/faculty/timetable',
+		name: 'FacultyTimetable',
+		component: () => import('@/pages/TimetablePage.vue'),
 	},
 	{
 		path: '/faculty/assignments',

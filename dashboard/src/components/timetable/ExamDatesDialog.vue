@@ -1,0 +1,192 @@
+<template>
+	<Dialog v-model:open="open" title="Exam dates">
+		<LoadError
+			v-if="failed"
+			title="Could not load the exams"
+			:loading="examsCall.loading"
+			@retry="examsCall.reload()"
+		/>
+		<Skeleton v-else-if="!examsCall.data" class="h-40 rounded-4" />
+		<p v-else-if="!exam" class="text-p-base text-ink-gray-6">
+			This cohort has no written exams yet. They are created in Desk.
+		</p>
+		<div v-else class="space-y-4">
+			<Select
+				v-if="exams.length > 1"
+				label="Exam"
+				:model-value="exam.name"
+				:options="exams.map(({ name, title }) => ({ label: title, value: name }))"
+				@update:model-value="pickExam(String($event))"
+			/>
+			<p v-else class="text-base-medium text-ink-gray-8">{{ exam.title }}</p>
+
+			<ul class="space-y-2">
+				<li v-for="(row, index) in rows" :key="row.key" class="flex items-center gap-2">
+					<Select
+						v-model="row.subject"
+						class="min-w-0 flex-1"
+						placeholder="Subject"
+						:options="subjectOptions(row.subject)"
+						:aria-label="`Subject ${index + 1}`"
+					/>
+					<DatePicker
+						v-model="row.date"
+						class="min-w-0 flex-1"
+						format="D MMM YYYY"
+						placeholder="No date"
+						:aria-label="`Date of subject ${index + 1}`"
+					/>
+					<Button
+						variant="ghost"
+						icon="lucide-trash-2"
+						tooltip="Remove"
+						:aria-label="`Remove subject ${index + 1}`"
+						:disabled="rows.length === 1"
+						@click="rows.splice(index, 1)"
+					/>
+				</li>
+			</ul>
+
+			<Button icon-left="lucide-plus" label="Add subject" @click="addRow" />
+			<ErrorMessage :message="error" />
+		</div>
+
+		<template #actions>
+			<div class="flex justify-end gap-2">
+				<Button label="Cancel" @click="open = false" />
+				<Button
+					v-if="exam"
+					variant="solid"
+					theme="gray"
+					label="Save"
+					:loading="saveCall.loading"
+					@click="handleSave"
+				/>
+			</div>
+		</template>
+	</Dialog>
+</template>
+
+<script setup lang="ts">
+import { computed, ref, watch } from 'vue'
+import { Button, DatePicker, Dialog, ErrorMessage, Select, Skeleton, useCall } from 'frappe-ui'
+import LoadError from '@/components/common/LoadError.vue'
+import type { TimetableMonth } from '@/components/timetable/timetable'
+import { useLoadFailed } from '@/composables/useLoadFailed'
+import { dayjs } from '@/lib/dates'
+import { frappeErrorMessage } from '@/lib/frappeError'
+import { toast } from '@/lib/toast'
+import { trySubmit } from '@/lib/trySubmit'
+
+interface ExamSubject {
+	name?: string
+	subject: string
+	/** Empty while the subject has no date. */
+	date: string
+}
+
+interface WrittenExam {
+	name: string
+	title: string
+	start_date: string | null
+	modified: string
+	subjects: ExamSubject[]
+}
+
+interface ExamChoices {
+	exams: WrittenExam[]
+	subjects: { name: string; title: string }[]
+}
+
+/** Mounted once per opening, so it starts from the exam of `month`. */
+const props = defineProps<{ cohort: string; month: TimetableMonth }>()
+
+const open = defineModel<boolean>('open', { required: true })
+
+const emit = defineEmits<{ saved: [] }>()
+
+const examsCall = useCall<ExamChoices, { cohort: string }>({
+	url: '/api/v2/method/cs17_portal.exam_dates.get_exams',
+	params: () => ({ cohort: props.cohort }),
+})
+const failed = useLoadFailed(examsCall)
+const exams = computed(() => examsCall.data?.exams ?? [])
+
+let lastKey = 0
+const toRow = (row: ExamSubject) => ({ ...row, key: ++lastKey })
+
+const picked = ref('')
+const exam = computed(() => exams.value.find(({ name }) => name === picked.value))
+const rows = ref<ReturnType<typeof toRow>[]>([])
+const error = ref('')
+
+watch(rows, () => (error.value = ''), { deep: true })
+
+function isInMonth({ start_date, subjects }: WrittenExam): boolean {
+	const dates = subjects.map(({ date }) => date).filter(Boolean)
+	return (dates.length ? dates : [start_date ?? '']).some((date) =>
+		date.startsWith(props.month.date.slice(0, 7)),
+	)
+}
+
+function pickExam(name: string) {
+	picked.value = name
+	rows.value = (exam.value?.subjects ?? []).map(toRow)
+}
+
+function addRow() {
+	const last = rows.value.at(-1)?.date
+	rows.value.push(
+		toRow({ subject: '', date: last ? dayjs(last).add(1, 'day').format('YYYY-MM-DD') : '' }),
+	)
+}
+
+/** A subject is in an exam once, so the other rows' subjects are not offered. */
+function subjectOptions(own: string) {
+	const taken = new Set(rows.value.map(({ subject }) => subject))
+	return (examsCall.data?.subjects ?? [])
+		.filter(({ name }) => name === own || !taken.has(name))
+		.map(({ name, title }) => ({ label: title, value: name }))
+}
+
+// Not `onSuccess`: that runs before `data` holds the exams.
+watch(
+	() => examsCall.data,
+	(data) => data && pickExam((data.exams.find(isInMonth) ?? data.exams[0])?.name ?? ''),
+	{ immediate: true },
+)
+
+const saveCall = useCall<
+	null,
+	{ cohort: string; exam: string; modified: string; subjects: ExamSubject[] }
+>({
+	url: '/api/v2/method/cs17_portal.exam_dates.save_exam',
+	method: 'POST',
+	immediate: false,
+})
+
+async function handleSave() {
+	if (!exam.value) return
+	if (rows.value.some(({ subject }) => !subject)) {
+		error.value = 'Choose a subject in every row.'
+		return
+	}
+	await trySubmit(saveCall, {
+		cohort: props.cohort,
+		exam: exam.value.name,
+		modified: exam.value.modified,
+		subjects: rows.value.map(({ name, subject, date }) => ({
+			name,
+			subject,
+			date: date ?? '',
+		})),
+	})
+	if (saveCall.error) {
+		error.value = frappeErrorMessage(saveCall.error, 'Could not save the exam dates.')
+		return
+	}
+	toast.success('Exam dates saved')
+	emit('saved')
+	open.value = false
+}
+</script>
