@@ -97,6 +97,22 @@ def save_topics(cohort: str, month: str, topics: dict[str, str] | str) -> None:
 
 
 @frappe.whitelist(methods=["POST"])
+def save_holidays(cohort: str, month: str, holidays: list | str) -> None:
+	"""Set the holidays of a month, each with a `date` and a `title`."""
+	doc = get_cohort_for_update(cohort)
+	if isinstance(holidays, str):
+		holidays = json.loads(holidays)
+	first = get_first_day(month)
+	rows = [{"date": row.get("date"), "title": (row.get("title") or "").strip()} for row in holidays]
+	if any(not row["date"] or not row["title"] for row in rows):
+		frappe.throw(_("Every holiday needs a name and a date."))
+	if any(get_first_day(row["date"]) != first for row in rows):
+		frappe.throw(_("Every holiday must be in {0}.").format(format_date(first, "MMMM yyyy")))
+	doc.replace_holidays(first, rows)
+	doc.save(ignore_permissions=True)
+
+
+@frappe.whitelist(methods=["POST"])
 def save_breaks(cohort: str, months: list[str] | str) -> None:
 	"""Set the months that do not count. The topics of a break month stay, in case it counts again."""
 	doc = get_cohort_for_update(cohort)
@@ -167,6 +183,11 @@ def read_months(cohort: "frappe.model.document.Document", quarter: str) -> list[
 				if getdate(row.month) == month
 			],
 			"exams": [exam for exam in exams if exam["date"][:7] == str(month)[:7]],
+			"holidays": [
+				{"name": row.name, "title": row.title, "date": str(row.date)}
+				for row in cohort.holidays
+				if get_first_day(row.date) == month
+			],
 		}
 		for month in months
 	]

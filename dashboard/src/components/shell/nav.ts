@@ -38,7 +38,7 @@ const student: NavConfig = {
 			label: 'Workspace',
 			items: [
 				{ label: 'Dashboard', icon: 'lucide-layout-dashboard', to: '/', exact: true },
-				{ label: 'Timetable', icon: 'lucide-calendar-days', to: '/timetable' },
+				{ label: 'Calendar', icon: 'lucide-calendar-days', to: '/calendar' },
 				{ label: 'Assignments', icon: 'lucide-clipboard-list', to: '/assignments' },
 				{ label: 'Exams', icon: 'lucide-timer', to: '/exams' },
 				{ label: 'Projects', icon: 'lucide-blocks', to: '/projects' },
@@ -76,7 +76,7 @@ const faculty: NavConfig = {
 			label: 'Workspace',
 			items: [
 				{ label: 'Dashboard', icon: 'lucide-layout-dashboard', to: '/faculty', exact: true },
-				{ label: 'Timetable', icon: 'lucide-calendar-days', to: '/faculty/timetable' },
+				{ label: 'Calendar', icon: 'lucide-calendar-days', to: '/faculty/calendar' },
 				{ label: 'Assignments', icon: 'lucide-clipboard-list', to: '/faculty/assignments' },
 				{ label: 'Exams', icon: 'lucide-timer', to: '/faculty/exams' },
 				{ label: 'Results', icon: 'lucide-award', to: '/faculty/results' },

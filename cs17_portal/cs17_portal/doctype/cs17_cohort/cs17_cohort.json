@@ -11,7 +11,8 @@
   "start_date",
   "disabled",
   "break_months",
-  "topics"
+  "topics",
+  "holidays"
  ],
  "fields": [
   {
@@ -43,17 +44,24 @@
    "options": "CS17 Break Month"
   },
   {
-   "description": "What is taught in each month. Shown on the timetable page.",
+   "description": "What is taught in each month. Shown on the calendar page.",
    "fieldname": "topics",
    "fieldtype": "Table",
    "label": "Topics",
    "options": "CS17 Timetable Topic"
+  },
+  {
+   "description": "Shown on the calendar page.",
+   "fieldname": "holidays",
+   "fieldtype": "Table",
+   "label": "Holidays",
+   "options": "CS17 Holiday"
   }
  ],
  "grid_page_length": 50,
  "link_display_mode": "Search",
  "links": [],
- "modified": "2026-12-23 21:00:00.000000",
+ "modified": "2026-12-24 00:30:00.000000",
  "modified_by": "Administrator",
  "module": "CS17 Portal",
  "name": "CS17 Cohort",

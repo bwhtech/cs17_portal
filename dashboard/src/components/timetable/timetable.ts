@@ -36,11 +36,18 @@ export interface ExamDate {
 	end_date: string | null
 }
 
+export interface Holiday {
+	name: string
+	title: string
+	date: string
+}
+
 export interface TimetableMonth {
 	/** The first day of the month. */
 	date: string
 	topics: SubjectTopics[]
 	exams: ExamDate[]
+	holidays: Holiday[]
 }
 
 /** One quarter of one cohort. */

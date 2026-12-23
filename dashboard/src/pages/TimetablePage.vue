@@ -1,5 +1,5 @@
 <template>
-	<AppHeader title="Timetable">
+	<AppHeader title="Calendar">
 		<template v-if="isFaculty && timetable?.slots.length" #actions>
 			<Button icon-left="lucide-clock" label="Edit times" @click="openTimes" />
 		</template>
@@ -27,7 +27,7 @@
 
 		<LoadError
 			v-if="failed"
-			title="Could not load the timetable"
+			title="Could not load the calendar"
 			:loading="cohortsCall?.loading || timetableCall.loading"
 			@retry="retry"
 		/>
@@ -36,7 +36,7 @@
 			v-else-if="isFaculty && cohortsCall?.data && !cohort"
 			icon="lucide-calendar-days"
 			title="No cohorts yet"
-			description="A timetable belongs to a cohort."
+			description="A calendar belongs to a cohort."
 		/>
 
 		<Skeleton v-else-if="!timetable" class="cs17-delay-in h-96 rounded-6" />
@@ -44,7 +44,7 @@
 		<EmptyState
 			v-else-if="!timetable.slots.length"
 			icon="lucide-calendar-days"
-			:title="quarter ? `No timetable for ${quarter} yet` : 'No timetable yet'"
+			:title="quarter ? `No classes for ${quarter} yet` : 'No classes yet'"
 			:description="
 				isFaculty
 					? 'Set the class times first, then add the classes.'
@@ -67,11 +67,12 @@
 		<MonthPlan
 			v-if="!failed && timetable?.months.length"
 			:key="`${timetable.cohort}-${timetable.quarter}`"
-			class="mx-auto max-w-[63rem]"
+			class="mx-auto max-w-[74rem]"
 			:timetable="timetable"
 			:editable="isFaculty"
 			@edit-topics="openTopics"
 			@edit-exams="openExams"
+			@edit-holidays="openHolidays"
 			@edit-breaks="openBreaks"
 		/>
 	</PageBody>
@@ -111,6 +112,14 @@
 			:timetable="timetable"
 			@saved="timetableCall.reload()"
 		/>
+		<HolidaysDialog
+			v-if="month"
+			:key="`holidays-${opened}`"
+			v-model:open="holidaysOpen"
+			:cohort="cohort"
+			:month="month"
+			@saved="timetableCall.reload()"
+		/>
 		<ExamDatesDialog
 			v-if="month"
 			:key="`exams-${opened}`"
@@ -133,6 +142,7 @@ import BreaksDialog from '@/components/timetable/BreaksDialog.vue'
 import ClassFormDialog from '@/components/timetable/ClassFormDialog.vue'
 import ClassTimesDialog from '@/components/timetable/ClassTimesDialog.vue'
 import ExamDatesDialog from '@/components/timetable/ExamDatesDialog.vue'
+import HolidaysDialog from '@/components/timetable/HolidaysDialog.vue'
 import MonthPlan from '@/components/timetable/MonthPlan.vue'
 import TimetableDay from '@/components/timetable/TimetableDay.vue'
 import TimetableWeek from '@/components/timetable/TimetableWeek.vue'
@@ -204,6 +214,7 @@ const timesOpen = ref(false)
 const classOpen = ref(false)
 const topicsOpen = ref(false)
 const examsOpen = ref(false)
+const holidaysOpen = ref(false)
 const breaksOpen = ref(false)
 const month = ref<TimetableMonth | null>(null)
 const cell = ref<TimetableCell | null>(null)
@@ -213,6 +224,12 @@ const opened = ref(0)
 function openTimes() {
 	opened.value++
 	timesOpen.value = true
+}
+
+function openHolidays(selected: TimetableMonth) {
+	opened.value++
+	month.value = selected
+	holidaysOpen.value = true
 }
 
 function openBreaks() {

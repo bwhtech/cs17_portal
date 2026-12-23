@@ -23,6 +23,7 @@ class CS17Cohort(Document):
 		from frappe.types import DF
 
 		from cs17_portal.cs17_portal.doctype.cs17_break_month.cs17_break_month import CS17BreakMonth
+		from cs17_portal.cs17_portal.doctype.cs17_holiday.cs17_holiday import CS17Holiday
 		from cs17_portal.cs17_portal.doctype.cs17_timetable_topic.cs17_timetable_topic import (
 			CS17TimetableTopic,
 		)
@@ -30,6 +31,7 @@ class CS17Cohort(Document):
 		break_months: DF.Table[CS17BreakMonth]
 		cohort_code: DF.Data
 		disabled: DF.Check
+		holidays: DF.Table[CS17Holiday]
 		start_date: DF.Date
 		topics: DF.Table[CS17TimetableTopic]
 	# end: auto-generated types
@@ -76,6 +78,15 @@ class CS17Cohort(Document):
 				self.append("topics", {"month": month, "subject": subject, "topics": "\n".join(lines)})
 		for idx, row in enumerate(self.topics, start=1):
 			row.idx = idx
+
+	def replace_holidays(self, month: date, holidays: list[dict]) -> None:
+		"""Set the holidays of one month. Other months stay."""
+		rows = [row for row in self.holidays if get_first_day(row.date) != month]
+		rows += [frappe.new_doc("CS17 Holiday", date=row["date"], title=row["title"]) for row in holidays]
+		rows.sort(key=lambda row: getdate(row.date))
+		for idx, row in enumerate(rows, start=1):
+			row.idx = idx
+		self.set("holidays", rows)
 
 	def before_rename(self, old: str, new: str, merge: bool = False):
 		self.validate_cohort_code(new)

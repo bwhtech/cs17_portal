@@ -1,7 +1,7 @@
 <!-- A plain table, not `DataTable`: a class can cover more than one row. -->
 <template>
-	<div class="mx-auto w-fit max-w-full overflow-x-auto rounded-6 border border-outline-gray-2">
-		<table class="w-[63rem] table-fixed border-separate border-spacing-0">
+	<div class="mx-auto max-w-[74rem] overflow-x-auto rounded-6 border border-outline-gray-2">
+		<table class="w-full min-w-[63rem] table-fixed border-separate border-spacing-0">
 			<caption class="sr-only">
 				Weekly timetable
 			</caption>
