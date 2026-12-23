@@ -14,7 +14,9 @@ import struct
 import zlib
 
 import frappe
-from frappe.utils import add_days, add_to_date, now_datetime
+from frappe.utils import add_days, add_months, add_to_date, get_first_day, now_datetime
+
+from cs17_portal.cs17_portal.doctype.cs17_timetable.cs17_timetable import current_quarter, quarter_months
 
 DOMAIN = "@cs17.test"
 PASSWORD = "Cs17-Demo-Pass-123"
@@ -133,6 +135,7 @@ def wipe():
 		("CS17 Coding Exam", {"cohort": ["in", cohorts]}),
 		("CS17 Assignment", {"cohort": ["in", cohorts]}),
 		("CS17 Announcement", {"cohort": ["in", [*cohorts, None]]}),
+		("CS17 Timetable", {"cohort": ["in", cohorts]}),
 		("CS17 Profile", {"name": ["in", profiles or [""]]}),
 		("User", {"name": ["in", users or [""]]}),
 		("CS17 Cohort", {"name": ["in", cohorts]}),
@@ -181,6 +184,66 @@ def make_profile(user: str, first: str, last: str, kind: str, cohort: str | None
 
 
 # --------------------------------------------------------------------------- exams
+
+
+def timetable(cohort: str, english_teacher: str, frontend_teacher: str) -> None:
+	morning, noon, afternoon = ("10:00", "11:30"), ("11:30", "13:00"), ("15:00", "17:00")
+	practice = ("Practice", None, None)
+	frontend = ("Frontend", "HTML and CSS", frontend_teacher)
+	week = {
+		"Monday": {noon: frontend, afternoon: ("Python", "Loops", english_teacher)},
+		"Tuesday": {noon: practice, afternoon: ("Python", "Functions", english_teacher)},
+		"Wednesday": {noon: practice, afternoon: frontend},
+		"Thursday": {noon: practice, afternoon: practice},
+		"Friday": {noon: frontend, afternoon: ("Self Learning", None, None)},
+		"Saturday": {(noon[0], afternoon[1]): ("Activity", None, None)},
+	}
+	quarter = current_quarter(cohort)
+	plan = [
+		{
+			"English": "Formal emails\nReading comprehension",
+			"Frontend": "HTML forms\nBox model",
+			"Python": "Loops\nFunctions",
+		},
+		{
+			"English": "Report writing\nActive and passive voice",
+			"Frontend": "Flexbox\nNavigation bars",
+			"Python": "Lists\nDictionaries",
+		},
+		{
+			"English": "Presentations\nFeedback and review",
+			"Frontend": "Responsive pages\nPortfolio site",
+			"Python": "Reading files\nRecursion",
+		},
+	]
+	frappe.get_doc(
+		{
+			"doctype": "CS17 Timetable",
+			"cohort": cohort,
+			"quarter": quarter,
+			"slots": [{"start_time": start, "end_time": end} for start, end in (morning, noon, afternoon)],
+			"classes": [
+				{
+					"day": day,
+					"start_time": start,
+					"end_time": end,
+					"subject": subject,
+					"sub_heading": sub_heading,
+					"teacher": teacher,
+				}
+				for day, classes in week.items()
+				for (start, end), (subject, sub_heading, teacher) in {
+					morning: ("English", None, english_teacher),
+					**classes,
+				}.items()
+			],
+			"topics": [
+				{"month": month, "subject": subject, "topics": topics}
+				for month, subjects in zip(quarter_months(cohort, quarter), plan, strict=True)
+				for subject, topics in subjects.items()
+			],
+		}
+	).insert()
 
 
 def ensure(doctype: str, key: dict, **values) -> str:
@@ -267,7 +330,11 @@ def run():
 	frappe.set_user("Administrator")  # nosemgrep
 	now = now_datetime()
 
-	for code, start in [(COHORT_PAST, "2025-01-13"), (COHORT_NOW, "2026-01-12")]:
+	# The current cohort is in the second month of Q3, to match its exams below.
+	for code, start in [
+		(COHORT_PAST, "2025-01-13"),
+		(COHORT_NOW, add_months(get_first_day(now_datetime()), -7)),
+	]:
 		frappe.get_doc({"doctype": "CS17 Cohort", "cohort_code": code, "start_date": start}).insert(
 			ignore_permissions=True
 		)
@@ -660,6 +727,7 @@ def run():
 			"subjects": [
 				{
 					"subject": subjects["python"],
+					"exam_date": add_days(now, -12),
 					"max_marks": 100,
 					"subject_pattern": pattern,
 					"grading_scale": standard_scale,
@@ -667,6 +735,7 @@ def run():
 				},
 				{
 					"subject": subjects["scratch"],
+					"exam_date": add_days(now, -11),
 					"max_marks": 50,
 					"subject_pattern": pattern,
 					"grading_scale": project_scale,
@@ -675,6 +744,7 @@ def run():
 				# No pattern: a subject marked as one total, alongside two split ones.
 				{
 					"subject": subjects["maths"],
+					"exam_date": add_days(now, -9),
 					"max_marks": 50,
 					"grading_scale": standard_scale,
 					"examiner": faculty["Priya"]["profile"],
@@ -739,6 +809,8 @@ def run():
 
 	# `bench execute` has no request to commit for it.
 	frappe.db.commit()  # nosemgrep
+
+	timetable(COHORT_NOW, faculty["Priya"]["user"], faculty["Arjun"]["user"])
 
 	# Announcements.
 	# Seeding as the record's real author, so the data reads true.

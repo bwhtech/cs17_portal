@@ -1,0 +1,191 @@
+import { expect, Locator, Page, test } from "@playwright/test";
+import {
+	CS17Cohort,
+	TestResult,
+	TestStudent,
+	cleanupTestResult,
+	createTestCohort,
+	createTestProfile,
+	createTestResult,
+	createTestStudent,
+	createTestUser,
+	deleteTestProfile,
+	deleteTestUser,
+} from "../helpers/cs17";
+import { deleteDoc, getList } from "../helpers/frappe";
+
+let cohort: CS17Cohort;
+let student: TestStudent;
+let result: TestResult;
+let teacher: { profile: string; email: string };
+
+function time(page: Page, start: string): Locator {
+	return page.getByRole("row", { name: new RegExp(`^${start}`) });
+}
+
+async function choose(page: Page, field: string, option: string) {
+	await page.getByRole("dialog").getByRole("combobox", { name: field }).click();
+	await page.getByRole("option", { name: option, exact: true }).click();
+}
+
+test.describe("Timetable", () => {
+	test.beforeAll(async ({ request }) => {
+		cohort = await createTestCohort(request);
+		student = await createTestStudent(request, cohort.name);
+		result = await createTestResult(request, {
+			cohort: cohort.name,
+			student: student.profileName,
+		});
+		const { name, email } = await createTestUser(request);
+		const { name: profile } = await createTestProfile(request, {
+			profileType: "Faculty",
+			lastName: "Teacher",
+			cohort: cohort.name,
+			user: name,
+		});
+		teacher = { profile, email };
+	});
+
+	test.afterAll(async ({ request }) => {
+		for (const { name } of await getList<{ name: string }>(request, "CS17 Timetable", {
+			filters: { cohort: cohort.name },
+		})) {
+			await deleteDoc(request, "CS17 Timetable", name);
+		}
+		await cleanupTestResult(request, result);
+		await deleteTestProfile(request, student.profileName);
+		await deleteTestUser(request, student.email);
+		await deleteTestProfile(request, teacher.profile);
+		await deleteTestUser(request, teacher.email);
+		await deleteDoc(request, "CS17 Cohort", cohort.name);
+	});
+
+	test("faculty edit it and students only see it", async ({ page, browser }) => {
+		await page.goto("/dashboard/faculty/timetable");
+		const picker = page.getByRole("combobox", { name: "Cohort" });
+		await expect(
+			page.getByText(/No timetable for Q\d yet/).or(page.locator("table"))
+		).toBeVisible();
+		if (await picker.isVisible()) {
+			await picker.click();
+			await page.getByRole("option", { name: cohort.name, exact: true }).click();
+		}
+
+		// The cohort starts in January 2026, so Q1 is January to March.
+		await page.getByRole("radio", { name: "Q1" }).click();
+		await expect(page.getByText("No timetable for Q1 yet")).toBeVisible();
+
+		await test.step("set the class times", async () => {
+			await page.getByRole("button", { name: "Set class times" }).click();
+			await page.getByRole("dialog").getByRole("button", { name: "Save" }).click();
+			await expect(
+				page.getByRole("rowheader", { name: "11:30 AM – 1:00 PM" })
+			).toBeVisible();
+			await expect(page.getByRole("cell", { name: "Break · 1:00 – 3:00 PM" })).toBeVisible();
+			await expect(page.getByRole("dialog")).toBeHidden();
+		});
+
+		await test.step("add a class", async () => {
+			await page.getByRole("button", { name: "Add a class on Monday, 10:00" }).click();
+			const dialog = page.getByRole("dialog");
+			await dialog.getByRole("button", { name: "Save" }).click();
+			await expect(dialog.getByText("Subject is required.")).toBeVisible();
+			await dialog.getByLabel("Subject").fill("English");
+			await dialog.getByLabel("Sub-heading").fill("Grammar");
+			await dialog.getByRole("button", { name: "Save" }).click();
+			await expect(
+				time(page, "10:00").getByRole("button", { name: /English.*Grammar/ })
+			).toBeVisible();
+			await expect(dialog).toBeHidden();
+		});
+
+		await test.step("add a class over two class times", async () => {
+			await page.getByRole("button", { name: "Add a class on Saturday, 11:30" }).click();
+			await page.getByRole("dialog").getByLabel("Subject").fill("Activity");
+			await choose(page, "Ends", "5:00 PM");
+			await page.getByRole("dialog").getByRole("button", { name: "Save" }).click();
+			await expect(
+				time(page, "11:30").getByRole("cell", { name: "Activity" })
+			).toHaveAttribute("rowspan", "3");
+			await expect(page.getByRole("dialog")).toBeHidden();
+		});
+
+		await test.step("add the topics of a month", async () => {
+			await page.getByRole("button", { name: /English.*Grammar/ }).click();
+			await choose(page, "Teacher", "E2E Teacher");
+			await page.getByRole("dialog").getByRole("button", { name: "Save" }).click();
+			await expect(page.getByRole("dialog")).toBeHidden();
+			await page.getByRole("radio", { name: "March" }).click();
+			await expect(page.getByText("No topics yet")).toBeVisible();
+			await page.getByRole("button", { name: "Edit topics" }).click();
+			const dialog = page.getByRole("dialog", { name: "Topics in March 2026" });
+			await dialog.getByLabel("English").fill("Emails\nReports");
+			await dialog.getByRole("button", { name: "Save" }).click();
+			await expect(page.getByRole("listitem").filter({ hasText: "Reports" })).toBeVisible();
+			await expect(dialog).toBeHidden();
+		});
+
+		await test.step("set the date of an exam subject", async () => {
+			await expect(page.getByText("No exams this month")).toBeVisible();
+			await page.getByRole("button", { name: "Edit exams" }).click();
+			const dialog = page.getByRole("dialog", { name: "Exam dates" });
+			await dialog.getByPlaceholder("No date").fill("17 Mar 2026");
+			await dialog.getByPlaceholder("No date").press("Enter");
+			await dialog.getByRole("button", { name: "Save" }).click();
+			await expect(dialog).toBeHidden();
+			const exam = page.getByRole("listitem").filter({ hasText: result.subjectName });
+			await expect(exam).toContainText("17");
+			await expect(exam).toContainText(result.examName);
+		});
+
+		await test.step("another quarter has its own timetable and months", async () => {
+			await page.getByRole("radio", { name: "Q2" }).click();
+			await expect(page.getByText("No timetable for Q2 yet")).toBeVisible();
+			await expect(
+				page.getByRole("heading", { name: "Topics in April 2026" })
+			).toBeVisible();
+			await page.getByRole("radio", { name: "Q1" }).click();
+			await expect(time(page, "10:00")).toContainText("English");
+		});
+
+		await test.step("the student sees it without any way to edit", async () => {
+			const context = await browser.newContext({ storageState: undefined });
+			await context.request.post("/api/method/login", {
+				form: { usr: student.email, pwd: student.password },
+			});
+			const studentPage = await context.newPage();
+			await studentPage.goto("/dashboard/timetable");
+			await studentPage.getByRole("radio", { name: "Q1" }).click();
+			await expect(time(studentPage, "10:00")).toContainText("English");
+			await expect(time(studentPage, "11:30")).toContainText("Activity");
+			await studentPage.getByRole("radio", { name: "March" }).click();
+			await expect(
+				studentPage.getByRole("listitem").filter({ hasText: "Reports" })
+			).toBeVisible();
+			await expect(studentPage.getByRole("button", { name: "Edit topics" })).toHaveCount(0);
+			await expect(studentPage.getByText(result.subjectName)).toBeVisible();
+			await expect(studentPage.getByRole("button", { name: "Edit exams" })).toHaveCount(0);
+			await expect(studentPage.locator("table button")).toHaveCount(0);
+			await expect(studentPage.getByRole("button", { name: "Edit times" })).toHaveCount(0);
+			await context.close();
+		});
+
+		await test.step("a removed time warns, then takes its class with it", async () => {
+			await page.getByRole("button", { name: "Edit times" }).click();
+			const dialog = page.getByRole("dialog");
+			await dialog.getByRole("button", { name: "Remove class time 1" }).click();
+			await expect(dialog.getByText("Saving also deletes 1 class")).toBeVisible();
+			await dialog.getByRole("button", { name: "Save" }).click();
+			await expect(page.locator("table").getByText("English")).toHaveCount(0);
+			await expect(dialog).toBeHidden();
+		});
+
+		await test.step("delete a class", async () => {
+			await page.getByRole("button", { name: "Activity" }).click();
+			await page.getByRole("dialog").getByRole("button", { name: "Delete" }).click();
+			await expect(
+				page.getByRole("button", { name: "Add a class on Saturday, 11:30" })
+			).toHaveCount(1);
+		});
+	});
+});

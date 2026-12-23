@@ -45,6 +45,39 @@ class CS17Exam(Document):
 	def validate_dates(self):
 		if self.start_date and self.end_date and getdate(self.end_date) < getdate(self.start_date):
 			frappe.throw(_("End date cannot be before start date."))
+		for row in self.subjects:
+			if not row.exam_date:
+				continue
+			date = getdate(row.exam_date)
+			if (self.start_date and date < getdate(self.start_date)) or (
+				self.end_date and date > getdate(self.end_date)
+			):
+				frappe.throw(
+					_("Subject {0}: the exam date must be within the dates of the exam.").format(row.subject)
+				)
+
+	def replace_dates(self, dates: list[dict]) -> None:
+		"""Set the subjects and their dates. A subject keeps its marks setup, and a renamed row passes it on."""
+		wanted = {row["subject"] for row in dates}
+		by_subject = {row.subject: row for row in self.subjects}
+		by_name = {row.name: row for row in self.subjects if row.subject not in wanted}
+		rows = []
+		for idx, values in enumerate(dates, start=1):
+			row = by_subject.get(values["subject"]) or by_name.pop(values.get("name"), None)
+			row = row or frappe.new_doc("CS17 Exam Subject")
+			row.update({"subject": values["subject"], "exam_date": values.get("date") or None, "idx": idx})
+			rows.append(row)
+		self.set("subjects", rows)
+		self.fit_dates_to_subjects()
+
+	def fit_dates_to_subjects(self) -> None:
+		dates = [getdate(row.exam_date) for row in self.subjects if row.exam_date]
+		if not dates:
+			return
+		# While a subject has no date yet, the exam keeps the days it already had.
+		if len(dates) < len(self.subjects):
+			dates += [getdate(date) for date in (self.start_date, self.end_date) if date]
+		self.start_date, self.end_date = min(dates), max(dates)
 
 	def validate_subjects(self):
 		if not self.subjects:

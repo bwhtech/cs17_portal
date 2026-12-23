@@ -1,0 +1,69 @@
+import json
+
+import frappe
+from frappe import _
+from frappe.utils import get_datetime
+
+from cs17_portal.timetable import require_faculty_for_cohort
+
+
+@frappe.whitelist(methods=["GET"])
+def get_exams(cohort: str) -> dict:
+	"""The written exams of a cohort with their subjects, and every subject to choose from."""
+	require_faculty_for_cohort(cohort)
+	exams = frappe.get_all(
+		"CS17 Exam",
+		filters={"cohort": cohort},
+		fields=["name", "exam_name", "start_date", "modified"],
+		order_by="start_date desc, creation desc",
+	)
+	rows = frappe.get_all(
+		"CS17 Exam Subject",
+		filters={"parent": ("in", [exam.name for exam in exams]), "parenttype": "CS17 Exam"},
+		fields=["name", "parent", "subject", "exam_date"],
+		order_by="idx asc",
+	)
+	used = {row.subject for row in rows}
+	return {
+		"exams": [
+			{
+				"name": exam.name,
+				"title": exam.exam_name,
+				"start_date": exam.start_date and str(exam.start_date),
+				"modified": str(exam.modified),
+				"subjects": [
+					{"name": row.name, "subject": row.subject, "date": str(row.exam_date or "")}
+					for row in rows
+					if row.parent == exam.name
+				],
+			}
+			for exam in exams
+		],
+		# An inactive subject stays in the list for the exams that already have it.
+		"subjects": [
+			{"name": subject.name, "title": subject.subject_name}
+			for subject in frappe.get_all(
+				"CS17 Subject", fields=["name", "subject_name", "is_active"], order_by="subject_name asc"
+			)
+			if subject.is_active or subject.name in used
+		],
+	}
+
+
+@frappe.whitelist(methods=["POST"])
+def save_exam(cohort: str, exam: str, modified: str, subjects: list | str) -> None:
+	"""Set the subjects of an exam and the date of each."""
+	require_faculty_for_cohort(cohort)
+	if frappe.db.get_value("CS17 Exam", exam, "cohort") != cohort:
+		frappe.throw(_("This exam is not in {0}.").format(cohort), frappe.DoesNotExistError)
+	if isinstance(subjects, str):
+		subjects = json.loads(subjects)
+	if any(not row.get("subject") for row in subjects):
+		frappe.throw(_("Choose a subject in every row."))
+
+	doc = frappe.get_doc("CS17 Exam", exam, for_update=True)
+	# The rows replace the saved ones, so they must not come from an older copy.
+	if get_datetime(doc.modified) != get_datetime(modified):
+		frappe.throw(_("Someone else changed this exam. Close this and open it again."))
+	doc.replace_dates(subjects)
+	doc.save(ignore_permissions=True)

@@ -1,0 +1,330 @@
+# Copyright (c) 2026, developers@bwh.tech and Contributors
+# See license.txt
+
+import frappe
+from frappe.tests import IntegrationTestCase
+from frappe.utils import add_days, add_months, get_first_day, getdate
+
+from cs17_portal import exam_dates, timetable
+from cs17_portal.tests.test_api import make_cohort, make_profile, make_user
+
+MORNING = {"start_time": "10:00", "end_time": "11:30"}
+NOON = {"start_time": "11:30", "end_time": "13:00"}
+AFTERNOON = {"start_time": "15:00", "end_time": "17:00"}
+
+
+class TestTimetable(IntegrationTestCase):
+	@classmethod
+	def setUpClass(cls):
+		super().setUpClass()
+		cls.cohort = make_cohort("C701TEST")
+		cls.other_cohort = make_cohort("C702TEST")
+		cls.faculty_user = make_user("faculty701@cs17test.com")
+		cls.other_faculty_user = make_user("faculty702@cs17test.com")
+		cls.student_user = make_user("student701@cs17test.com")
+		cls.other_student_user = make_user("student702@cs17test.com")
+		make_profile("Faculty", cls.cohort, cls.faculty_user, "Faculty 701")
+		make_profile("Faculty", cls.other_cohort, cls.other_faculty_user, "Faculty 702")
+		make_profile("Student", cls.cohort, cls.student_user, "Student 701")
+		make_profile("Student", cls.other_cohort, cls.other_student_user, "Student 702")
+
+	def setUp(self):
+		# Q1 is January to March 2026.
+		frappe.db.set_value("CS17 Cohort", self.cohort, "start_date", "2026-01-12")
+		frappe.set_user(self.faculty_user)
+		self.addCleanup(frappe.set_user, "Administrator")
+		timetable.save_class_times(self.cohort, "Q1", [AFTERNOON, MORNING, NOON])
+
+	def read(self) -> dict:
+		return timetable.get_timetable(self.cohort, "Q1")
+
+	def add(self, day: str = "Monday", time: dict = MORNING, subject: str = "English", **values) -> None:
+		timetable.save_class(self.cohort, "Q1", day, **time, subject=subject, **values)
+
+	def save_topics(self, topics: dict, month: str = "2026-02-01") -> None:
+		timetable.save_topics(self.cohort, "Q1", month, topics)
+
+	def make_exam(self, *subjects: dict, **values) -> str:
+		for code in {row["subject"] for row in subjects}:
+			if not frappe.db.exists("CS17 Subject", code):
+				frappe.get_doc(
+					{"doctype": "CS17 Subject", "subject_code": code, "subject_name": code.title()}
+				).insert(ignore_permissions=True)
+		scale = frappe.get_doc(
+			{
+				"doctype": "CS17 Grading Scale",
+				"scale_name": frappe.generate_hash(),
+				"passing_percentage": 40,
+				"bands": [{"grade": "A", "min_percent": 0, "max_percent": 100}],
+			}
+		).insert(ignore_permissions=True)
+		exam = frappe.get_doc(
+			{
+				"doctype": "CS17 Exam",
+				"cohort": self.cohort,
+				"grading_scale": scale.name,
+				"subjects": subjects,
+				**values,
+			}
+		).insert(ignore_permissions=True)
+		return exam.name
+
+	def save_exam(self, exam: str, *subjects: dict, modified: str | None = None) -> None:
+		modified = modified or str(frappe.db.get_value("CS17 Exam", exam, "modified"))
+		exam_dates.save_exam(self.cohort, exam, modified, list(subjects))
+
+	def slots(self) -> list[dict]:
+		return self.read()["slots"]
+
+	def test_student_sees_the_class_with_its_sub_heading_and_teacher(self):
+		self.add(sub_heading="Grammar", teacher=self.faculty_user)
+
+		frappe.set_user(self.student_user)
+		week = timetable.get_my_timetable("Q1")
+
+		self.assertEqual([slot["start_time"] for slot in week["slots"]], ["10:00", "11:30", "15:00"])
+		[row] = week["classes"]
+		self.assertEqual((row["subject"], row["sub_heading"]), ("English", "Grammar"))
+		self.assertEqual(row["teacher"]["full_name"], "Faculty 701")
+
+	def test_student_of_another_cohort_does_not_see_it(self):
+		self.add()
+		frappe.set_user(self.other_student_user)
+		self.assertEqual(timetable.get_my_timetable("Q1")["classes"], [])
+
+	def test_only_faculty_of_the_cohort_can_read_and_edit(self):
+		self.add()
+		class_name = self.read()["classes"][0]["name"]
+		for user in (self.student_user, self.other_faculty_user):
+			frappe.set_user(user)
+			for action in (
+				self.read,
+				self.add,
+				lambda: timetable.save_class_times(self.cohort, "Q1", [MORNING]),
+				lambda: timetable.delete_class(self.cohort, "Q1", class_name),
+				lambda: self.save_topics({"Python": "Loops"}),
+			):
+				with self.assertRaises(frappe.PermissionError):
+					action()
+
+	def test_edit_and_delete_a_class(self):
+		self.add()
+		self.add(day="Friday", subject="Frontend", class_name=self.read()["classes"][0]["name"])
+		[row] = self.read()["classes"]
+		self.assertEqual((row["day"], row["subject"]), ("Friday", "Frontend"))
+
+		timetable.delete_class(self.cohort, "Q1", row["name"])
+		self.assertEqual(self.read()["classes"], [])
+
+	def test_a_long_class_blocks_every_time_it_covers(self):
+		self.add("Saturday", {"start_time": "11:30", "end_time": "17:00"}, "Activity")
+		with self.assertRaisesRegex(frappe.ValidationError, "overlap"):
+			self.add("Saturday", AFTERNOON)
+		self.add("Saturday", MORNING)
+
+	def test_class_must_match_the_class_times(self):
+		for time in (
+			{"start_time": "10:15", "end_time": "11:30"},
+			{"start_time": "15:00", "end_time": "13:00"},
+		):
+			with self.assertRaisesRegex(frappe.ValidationError, "does not match"):
+				self.add(time=time)
+		with self.assertRaisesRegex(frappe.ValidationError, "Choose a day"):
+			self.add(day="Sunday")
+
+	def test_classes_move_with_their_time(self):
+		self.add()
+		self.add("Saturday", {"start_time": "11:30", "end_time": "17:00"}, "Activity")
+		morning, noon, afternoon = self.slots()
+		timetable.save_class_times(
+			self.cohort,
+			"Q1",
+			[{**morning, "start_time": "09:00"}, noon, {**afternoon, "end_time": "18:00"}],
+		)
+		self.assertEqual(
+			[(row["start_time"], row["end_time"]) for row in self.read()["classes"]],
+			[("09:00", "11:30"), ("11:30", "18:00")],
+		)
+
+	def test_removing_a_time_shortens_a_long_class_and_deletes_a_short_one(self):
+		self.add("Monday", AFTERNOON)
+		self.add("Saturday", {"start_time": "11:30", "end_time": "17:00"}, "Activity")
+		morning, noon, _afternoon = self.slots()
+		timetable.save_class_times(self.cohort, "Q1", [morning, noon])
+		[row] = self.read()["classes"]
+		self.assertEqual((row["subject"], row["end_time"]), ("Activity", "13:00"))
+
+	def test_class_times_must_be_valid(self):
+		for slots, message in (
+			([], "at least one"),
+			([{"start_time": "10:00", "end_time": ""}], "start and an end"),
+			([{"start_time": "10:00", "end_time": "09:00"}], "must end after"),
+			([MORNING, {"start_time": "11:00", "end_time": "12:00"}], "overlap"),
+		):
+			with self.assertRaisesRegex(frappe.ValidationError, message):
+				timetable.save_class_times(self.cohort, "Q1", slots)
+
+	def test_teacher_must_be_faculty_of_the_cohort(self):
+		for user in (self.student_user, self.other_faculty_user):
+			with self.assertRaisesRegex(frappe.ValidationError, "faculty member of this cohort"):
+				self.add(teacher=user)
+
+	def test_each_quarter_has_its_own_timetable(self):
+		self.add()
+		self.assertEqual(timetable.get_timetable(self.cohort, "Q2")["classes"], [])
+		timetable.save_class_times(self.cohort, "Q2", [NOON])
+		self.assertEqual(len(self.slots()), 3)
+		self.assertEqual(len(self.read()["classes"]), 1)
+		with self.assertRaisesRegex(frappe.ValidationError, "Q1 to Q6"):
+			timetable.save_class_times(self.cohort, "Q7", [NOON])
+
+	def test_quarters_count_from_the_start_of_the_cohort(self):
+		this_month = get_first_day(getdate())
+		for months_ago, quarter, month_of_quarter in (
+			(-1, "Q1", None),
+			(0, "Q1", 0),
+			(2, "Q1", 2),
+			(3, "Q2", 0),
+			(13, "Q5", 1),
+			(24, "Q6", None),
+		):
+			with self.subTest(months_ago=months_ago):
+				start = add_days(add_months(this_month, -months_ago), 11)
+				frappe.db.set_value("CS17 Cohort", self.cohort, "start_date", start)
+				week = timetable.get_timetable(self.cohort)
+				self.assertEqual(week["quarter"], quarter)
+				self.assertEqual(len(week["months"]), 3)
+				if month_of_quarter is not None:
+					self.assertEqual(week["months"][month_of_quarter]["date"], str(this_month))
+
+	def test_topics_belong_to_a_month_and_change_one_subject_at_a_time(self):
+		self.save_topics({"Python": " Loops \n\nFunctions", "English": "Emails"})
+		self.save_topics({"English": "Reports"})
+		self.save_topics({"Python": "Lists"}, month="2026-03-01")
+
+		frappe.set_user(self.student_user)
+		january, february, march = timetable.get_my_timetable("Q1")["months"]
+		self.assertEqual(january["topics"], [])
+		self.assertEqual(
+			{row["subject"]: row["topics"] for row in february["topics"]},
+			{"Python": ["Loops", "Functions"], "English": ["Reports"]},
+		)
+		self.assertEqual(march["topics"], [{"subject": "Python", "topics": ["Lists"]}])
+
+		frappe.set_user(self.faculty_user)
+		self.save_topics({"Python": ""})
+		self.assertEqual([row["subject"] for row in self.read()["months"][1]["topics"]], ["English"])
+		with self.assertRaisesRegex(frappe.ValidationError, "not in Q1"):
+			self.save_topics({"Python": "Loops"}, month="2026-04-01")
+
+	def test_exam_dates_of_the_month(self):
+		self.make_exam(
+			{"subject": "PY703", "exam_date": "2026-02-17"},
+			{"subject": "WEB703", "exam_date": "2026-02-16"},
+			exam_name="Quarter exam",
+		)
+		self.make_exam(
+			{"subject": "PY703"}, exam_name="Unit test", start_date="2026-01-20", end_date="2026-01-22"
+		)
+		for title, is_published in (("Python midterm", 1), ("Draft", 0)):
+			exam = frappe.get_doc(
+				{
+					"doctype": "CS17 Coding Exam",
+					"title": title,
+					"cohort": self.cohort,
+					"opens_on": "2026-03-31 15:00:00",
+					"last_start_on": "2026-03-31 15:30:00",
+					"closes_on": "2026-03-31 18:00:00",
+					"duration_minutes": 60,
+				}
+			).insert(ignore_permissions=True, ignore_mandatory=True)
+			# Publishing needs questions, which do not matter here.
+			exam.db_set("is_published", is_published)
+
+		frappe.set_user(self.student_user)
+		fields = ("title", "subject", "date", "end_date")
+		self.assertEqual(
+			[
+				[tuple(exam[field] for field in fields) for exam in month["exams"]]
+				for month in timetable.get_my_timetable("Q1")["months"]
+			],
+			[
+				[("Unit test", None, "2026-01-20", "2026-01-22")],
+				[
+					("Quarter exam", "Web703", "2026-02-16", None),
+					("Quarter exam", "Py703", "2026-02-17", None),
+				],
+				[("Python midterm", None, "2026-03-31", None)],
+			],
+		)
+		self.assertEqual(timetable.get_my_timetable("Q2")["months"][0]["exams"], [])
+
+	def test_exam_date_of_a_subject_is_within_the_exam(self):
+		with self.assertRaisesRegex(frappe.ValidationError, "within the dates"):
+			self.make_exam(
+				{"subject": "PY703", "exam_date": "2026-02-20"},
+				exam_name="Quarter exam",
+				start_date="2026-02-16",
+				end_date="2026-02-18",
+			)
+
+	def test_faculty_change_the_subjects_and_dates_of_an_exam(self):
+		exam = self.make_exam(
+			{"subject": "PY703", "exam_date": "2026-02-16", "max_marks": 40},
+			{"subject": "WEB703", "exam_date": "2026-02-18", "max_marks": 60},
+			exam_name="Quarter exam",
+			start_date="2026-02-16",
+			end_date="2026-02-18",
+		)
+		self.make_exam({"subject": "ENG703"}, {"subject": "ENG704"}, exam_name="Other exam")
+		frappe.set_user(self.faculty_user)
+		python, web = next(row for row in exam_dates.get_exams(self.cohort)["exams"] if row["name"] == exam)[
+			"subjects"
+		]
+
+		# Python stays in the exam, so it keeps its own marks and English is new.
+		self.save_exam(
+			exam,
+			{**python, "subject": "ENG703"},
+			{**web, "date": "2026-03-02"},
+			{"subject": "PY703", "date": "2026-03-03"},
+		)
+		doc = frappe.get_doc("CS17 Exam", exam)
+		self.assertEqual(
+			[(row.subject, row.subject_name, str(row.exam_date)) for row in doc.subjects],
+			[
+				("ENG703", "Eng703", "2026-02-16"),
+				("WEB703", "Web703", "2026-03-02"),
+				("PY703", "Py703", "2026-03-03"),
+			],
+		)
+		marks = {row.subject: row.max_marks for row in doc.subjects}
+		self.assertEqual((marks["WEB703"], marks["PY703"]), (60, 40))
+		self.assertEqual((str(doc.start_date), str(doc.end_date)), ("2026-02-16", "2026-03-03"))
+
+		# A subject swapped for another passes its marks on.
+		self.save_exam(exam, {"name": web["name"], "subject": "ENG704", "date": "2026-03-02"})
+		[row] = frappe.get_doc("CS17 Exam", exam).subjects
+		self.assertEqual((row.subject_name, row.max_marks), ("Eng704", 60))
+
+	def test_exam_changes_are_checked(self):
+		exam = self.make_exam({"subject": "PY703"}, exam_name="Quarter exam")
+		python = {"subject": "PY703", "date": "2026-02-16"}
+		for user in (self.student_user, self.other_faculty_user):
+			frappe.set_user(user)
+			for action in (lambda: exam_dates.get_exams(self.cohort), lambda: self.save_exam(exam, python)):
+				with self.assertRaises(frappe.PermissionError):
+					action()
+		with self.assertRaises(frappe.DoesNotExistError):
+			exam_dates.save_exam(self.other_cohort, exam, "2026-01-01", [python])
+
+		frappe.set_user(self.faculty_user)
+		for rows, message in (
+			([], "At least one subject"),
+			([python, python], "more than once"),
+			([{"date": "2026-02-16"}], "Choose a subject"),
+		):
+			with self.assertRaisesRegex(frappe.ValidationError, message):
+				self.save_exam(exam, *rows)
+		with self.assertRaisesRegex(frappe.ValidationError, "Someone else"):
+			self.save_exam(exam, python, modified="2026-01-01 00:00:00")
