@@ -2,7 +2,7 @@ import json
 
 import frappe
 from frappe import _
-from frappe.utils import get_datetime
+from frappe.utils import format_date, get_datetime, get_first_day
 
 from cs17_portal.timetable import require_faculty_for_cohort
 
@@ -60,6 +60,10 @@ def save_exam(cohort: str, exam: str, modified: str, subjects: list | str) -> No
 		subjects = json.loads(subjects)
 	if any(not row.get("subject") for row in subjects):
 		frappe.throw(_("Choose a subject in every row."))
+	breaks = frappe.get_doc("CS17 Cohort", cohort).breaks()
+	for row in subjects:
+		if row.get("date") and get_first_day(row["date"]) in breaks:
+			frappe.throw(_("{0} is a break month.").format(format_date(row["date"], "MMMM yyyy")))
 
 	doc = frappe.get_doc("CS17 Exam", exam, for_update=True)
 	# The rows replace the saved ones, so they must not come from an older copy.

@@ -51,7 +51,6 @@ import { trySubmit } from '@/lib/trySubmit'
 /** Mounted once per opening, so the form starts from `month`. */
 const props = defineProps<{
 	cohort: string
-	quarter: string
 	timetable: Timetable
 	month: TimetableMonth
 }>()
@@ -72,10 +71,7 @@ const error = ref('')
 
 watch(form, () => (error.value = ''))
 
-const saveCall = useCall<
-	null,
-	{ cohort: string; quarter: string; month: string; topics: Record<string, string> }
->({
+const saveCall = useCall<null, { cohort: string; month: string; topics: Record<string, string> }>({
 	url: '/api/v2/method/cs17_portal.timetable.save_topics',
 	method: 'POST',
 	immediate: false,
@@ -88,7 +84,6 @@ async function handleSave() {
 	)
 	await trySubmit(saveCall, {
 		cohort: props.cohort,
-		quarter: props.quarter,
 		month: props.month.date,
 		topics,
 	})

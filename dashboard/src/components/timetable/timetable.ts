@@ -51,6 +51,10 @@ export interface Timetable {
 	slots: TimetableSlot[]
 	classes: TimetableClass[]
 	months: TimetableMonth[]
+	/** The first month of the cohort. */
+	starts_on: string | null
+	/** The first day of each month that no quarter counts. */
+	breaks: string[]
 }
 
 /** One box of the grid: a class over one or more class times, or a free one. */
@@ -100,7 +104,7 @@ export function todayName(): string {
 	return dayjs().format('dddd')
 }
 
-export function isThisMonth(month: TimetableMonth): boolean {
+function isThisMonth(month: TimetableMonth): boolean {
 	return dayjs().isSame(month.date, 'month')
 }
 

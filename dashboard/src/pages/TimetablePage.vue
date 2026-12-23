@@ -72,6 +72,7 @@
 			:editable="isFaculty"
 			@edit-topics="openTopics"
 			@edit-exams="openExams"
+			@edit-breaks="openBreaks"
 		/>
 	</PageBody>
 
@@ -99,9 +100,15 @@
 			:key="`topics-${opened}`"
 			v-model:open="topicsOpen"
 			:cohort="cohort"
-			:quarter="quarter"
 			:timetable="timetable"
 			:month="month"
+			@saved="timetableCall.reload()"
+		/>
+		<BreaksDialog
+			:key="`breaks-${opened}`"
+			v-model:open="breaksOpen"
+			:cohort="cohort"
+			:timetable="timetable"
 			@saved="timetableCall.reload()"
 		/>
 		<ExamDatesDialog
@@ -122,6 +129,7 @@ import EmptyState from '@/components/common/EmptyState.vue'
 import LoadError from '@/components/common/LoadError.vue'
 import PageBody from '@/components/common/PageBody.vue'
 import AppHeader from '@/components/shell/AppHeader.vue'
+import BreaksDialog from '@/components/timetable/BreaksDialog.vue'
 import ClassFormDialog from '@/components/timetable/ClassFormDialog.vue'
 import ClassTimesDialog from '@/components/timetable/ClassTimesDialog.vue'
 import ExamDatesDialog from '@/components/timetable/ExamDatesDialog.vue'
@@ -196,6 +204,7 @@ const timesOpen = ref(false)
 const classOpen = ref(false)
 const topicsOpen = ref(false)
 const examsOpen = ref(false)
+const breaksOpen = ref(false)
 const month = ref<TimetableMonth | null>(null)
 const cell = ref<TimetableCell | null>(null)
 /** Keys the dialogs, so each opening starts with a fresh form. */
@@ -204,6 +213,11 @@ const opened = ref(0)
 function openTimes() {
 	opened.value++
 	timesOpen.value = true
+}
+
+function openBreaks() {
+	opened.value++
+	breaksOpen.value = true
 }
 
 function openCell(selected: TimetableCell) {

@@ -16,8 +16,6 @@ import zlib
 import frappe
 from frappe.utils import add_days, add_months, add_to_date, get_first_day, now_datetime
 
-from cs17_portal.cs17_portal.doctype.cs17_timetable.cs17_timetable import current_quarter, quarter_months
-
 DOMAIN = "@cs17.test"
 PASSWORD = "Cs17-Demo-Pass-123"
 COHORT_NOW = "C7"
@@ -198,7 +196,8 @@ def timetable(cohort: str, english_teacher: str, frontend_teacher: str) -> None:
 		"Friday": {noon: frontend, afternoon: ("Self Learning", None, None)},
 		"Saturday": {(noon[0], afternoon[1]): ("Activity", None, None)},
 	}
-	quarter = current_quarter(cohort)
+	cohort_doc = frappe.get_doc("CS17 Cohort", cohort)
+	quarter = cohort_doc.current_quarter()
 	plan = [
 		{
 			"English": "Formal emails\nReading comprehension",
@@ -216,6 +215,9 @@ def timetable(cohort: str, english_teacher: str, frontend_teacher: str) -> None:
 			"Python": "Reading files\nRecursion",
 		},
 	]
+	for month, topics in zip(cohort_doc.quarter_months(quarter), plan, strict=True):
+		cohort_doc.replace_topics(month, topics)
+	cohort_doc.save(ignore_permissions=True)
 	frappe.get_doc(
 		{
 			"doctype": "CS17 Timetable",
@@ -236,11 +238,6 @@ def timetable(cohort: str, english_teacher: str, frontend_teacher: str) -> None:
 					morning: ("English", None, english_teacher),
 					**classes,
 				}.items()
-			],
-			"topics": [
-				{"month": month, "subject": subject, "topics": topics}
-				for month, subjects in zip(quarter_months(cohort, quarter), plan, strict=True)
-				for subject, topics in subjects.items()
 			],
 		}
 	).insert()

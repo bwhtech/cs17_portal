@@ -9,7 +9,9 @@
  "field_order": [
   "cohort_code",
   "start_date",
-  "disabled"
+  "disabled",
+  "break_months",
+  "topics"
  ],
  "fields": [
   {
@@ -32,12 +34,26 @@
    "fieldname": "disabled",
    "fieldtype": "Check",
    "label": "Disabled"
+  },
+  {
+   "description": "Months that do not count towards a quarter. Later months and quarters move back.",
+   "fieldname": "break_months",
+   "fieldtype": "Table",
+   "label": "Break Months",
+   "options": "CS17 Break Month"
+  },
+  {
+   "description": "What is taught in each month. Shown on the timetable page.",
+   "fieldname": "topics",
+   "fieldtype": "Table",
+   "label": "Topics",
+   "options": "CS17 Timetable Topic"
   }
  ],
  "grid_page_length": 50,
  "link_display_mode": "Search",
  "links": [],
- "modified": "2026-10-29 21:57:24.218990",
+ "modified": "2026-12-23 21:00:00.000000",
  "modified_by": "Administrator",
  "module": "CS17 Portal",
  "name": "CS17 Cohort",

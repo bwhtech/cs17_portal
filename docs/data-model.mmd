@@ -29,7 +29,8 @@ erDiagram
     CS17_Cohort ||--o{ CS17_Timetable : "cohort (one per quarter)"
     CS17_Timetable ||--o{ CS17_Timetable_Slot : "slots"
     CS17_Timetable ||--o{ CS17_Timetable_Class : "classes"
-    CS17_Timetable ||--o{ CS17_Timetable_Topic : "topics"
+    CS17_Cohort ||--o{ CS17_Timetable_Topic : "topics"
+    CS17_Cohort ||--o{ CS17_Break_Month : "break_months"
     CS17_Subject_Pattern ||--o{ CS17_Subject_Pattern_Component : "components"
     CS17_Subject_Pattern ||--o{ CS17_Exam_Subject : "subject_pattern"
     CS17_Exam ||--o{ CS17_Subject_Marks : "exam"
@@ -60,6 +61,9 @@ erDiagram
     CS17_Timetable {
         Link cohort FK "CS17 Cohort"
         Select quarter "Q1 to Q6, counted from the start of the cohort"
+    }
+    CS17_Break_Month {
+        Date month "first day of a month that no quarter counts"
     }
     CS17_Timetable_Topic {
         Date month "first day of the month"

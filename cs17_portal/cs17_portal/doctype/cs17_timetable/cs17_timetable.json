@@ -9,8 +9,7 @@
   "cohort",
   "quarter",
   "slots",
-  "classes",
-  "topics"
+  "classes"
  ],
  "fields": [
   {
@@ -44,18 +43,12 @@
    "fieldtype": "Table",
    "label": "Classes",
    "options": "CS17 Timetable Class"
-  },
-  {
-   "fieldname": "topics",
-   "fieldtype": "Table",
-   "label": "Topics",
-   "options": "CS17 Timetable Topic"
   }
  ],
  "grid_page_length": 50,
  "index_web_pages_for_search": 0,
  "links": [],
- "modified": "2026-12-23 19:00:00.000000",
+ "modified": "2026-12-23 21:00:00.000000",
  "modified_by": "Administrator",
  "module": "CS17 Portal",
  "name": "CS17 Timetable",

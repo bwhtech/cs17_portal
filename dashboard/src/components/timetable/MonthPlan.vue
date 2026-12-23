@@ -1,13 +1,22 @@
 <!-- The months of one quarter: what is taught, and when the exams are. -->
 <template>
 	<div class="space-y-4">
-		<TabButtons
-			v-model="picked"
-			fluid
-			class="mx-auto md:max-w-80"
-			aria-label="Month"
-			:options="options"
-		/>
+		<div class="flex items-center gap-2 md:grid md:grid-cols-[1fr_20rem_1fr]">
+			<TabButtons
+				v-model="picked"
+				fluid
+				class="min-w-0 flex-1 md:col-start-2"
+				aria-label="Month"
+				:options="options"
+			/>
+			<Button
+				v-if="editable"
+				class="md:justify-self-end"
+				icon-left="lucide-calendar-off"
+				label="Breaks"
+				@click="emit('editBreaks')"
+			/>
+		</div>
 		<div class="grid gap-4 md:grid-cols-3">
 			<MonthTopics
 				class="md:col-span-2"
@@ -28,10 +37,10 @@
 
 <script setup lang="ts">
 import { computed, ref } from 'vue'
-import { TabButtons } from 'frappe-ui'
+import { Button, TabButtons } from 'frappe-ui'
 import ExamDates from '@/components/timetable/ExamDates.vue'
 import MonthTopics from '@/components/timetable/MonthTopics.vue'
-import { isThisMonth, type Timetable, type TimetableMonth } from '@/components/timetable/timetable'
+import { type Timetable, type TimetableMonth } from '@/components/timetable/timetable'
 import { dayjs } from '@/lib/dates'
 
 /** Keyed by quarter, so another quarter starts from its own first month. */
@@ -40,10 +49,13 @@ const props = defineProps<{ timetable: Timetable; editable: boolean }>()
 const emit = defineEmits<{
 	editTopics: [month: TimetableMonth]
 	editExams: [month: TimetableMonth]
+	editBreaks: []
 }>()
 
 const months = computed(() => props.timetable.months)
-const picked = ref((months.value.find(isThisMonth) ?? months.value[0]).date)
+// During a break this is the next month that counts.
+const coming = months.value.find(({ date }) => !dayjs(date).isBefore(dayjs(), 'month'))
+const picked = ref((coming ?? months.value[0]).date)
 const month = computed(
 	() => months.value.find((row) => row.date === picked.value) ?? months.value[0],
 )

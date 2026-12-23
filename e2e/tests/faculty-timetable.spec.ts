@@ -170,6 +170,19 @@ test.describe("Timetable", () => {
 			await context.close();
 		});
 
+		await test.step("a break month moves the rest of the quarter", async () => {
+			await page.getByRole("button", { name: "Breaks" }).click();
+			await page.getByRole("dialog").getByRole("button", { name: "Add month" }).click();
+			await choose(page, "Break month 1", "February 2026");
+			await page.getByRole("dialog").getByRole("button", { name: "Save" }).click();
+			await expect(page.getByRole("dialog")).toBeHidden();
+			const months = page.getByRole("radiogroup", { name: "Month" }).getByRole("radio");
+			await expect(months).toHaveText(["January", "March", "April"]);
+			await page.getByRole("radio", { name: "Q2" }).click();
+			await expect(months).toHaveText(["May", "June", "July"]);
+			await page.getByRole("radio", { name: "Q1" }).click();
+		});
+
 		await test.step("a removed time warns, then takes its class with it", async () => {
 			await page.getByRole("button", { name: "Edit times" }).click();
 			const dialog = page.getByRole("dialog");

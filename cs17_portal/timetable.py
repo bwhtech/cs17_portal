@@ -3,14 +3,10 @@ from datetime import date
 
 import frappe
 from frappe import _
-from frappe.utils import add_days, add_months, get_time, getdate
+from frappe.utils import format_date, get_first_day, get_last_day, get_time, getdate
 
 from cs17_portal.api import get_current_faculty, require_current_student
-from cs17_portal.cs17_portal.doctype.cs17_timetable.cs17_timetable import (
-	QUARTERS,
-	current_quarter,
-	quarter_months,
-)
+from cs17_portal.cs17_portal.doctype.cs17_cohort.cs17_cohort import QUARTERS
 
 TIMETABLE = "CS17 Timetable"
 
@@ -89,24 +85,52 @@ def delete_class(cohort: str, quarter: str, class_name: str) -> None:
 
 
 @frappe.whitelist(methods=["POST"])
-def save_topics(cohort: str, quarter: str, month: str, topics: dict[str, str] | str) -> None:
+def save_topics(cohort: str, month: str, topics: dict[str, str] | str) -> None:
 	"""Set what is taught in a month. `topics` holds one topic per line for each subject to change."""
-	timetable = get_timetable_for_update(cohort, quarter)
+	doc = get_cohort_for_update(cohort)
 	if isinstance(topics, str):
 		topics = json.loads(topics)
-	if getdate(month) not in quarter_months(cohort, quarter):
-		frappe.throw(_("This month is not in {0}.").format(quarter))
-	timetable.replace_topics(getdate(month), topics)
-	timetable.save(ignore_permissions=True)
+	if getdate(month) not in doc.months():
+		frappe.throw(_("This month is not in any quarter of {0}.").format(cohort))
+	doc.replace_topics(getdate(month), topics)
+	doc.save(ignore_permissions=True)
+
+
+@frappe.whitelist(methods=["POST"])
+def save_breaks(cohort: str, months: list[str] | str) -> None:
+	"""Set the months that do not count. The topics of a break month stay, in case it counts again."""
+	doc = get_cohort_for_update(cohort)
+	if isinstance(months, str):
+		months = json.loads(months)
+	breaks = sorted({get_first_day(month) for month in months if month})
+	if breaks and breaks[0] < get_first_day(doc.start_date):
+		frappe.throw(_("A break cannot be before the cohort starts."))
+	for month in breaks:
+		# The page shows no break months, so the exam would be on no page.
+		if month not in doc.breaks() and get_exam_dates(cohort, month, get_last_day(month)):
+			frappe.throw(
+				_("{0} has exams. Move them to another month first.").format(format_date(month, "MMMM yyyy"))
+			)
+	doc.set("break_months", [{"month": month} for month in breaks])
+	doc.save(ignore_permissions=True)
 
 
 def read_timetable(cohort: str | None, quarter: str | None) -> dict:
 	if not cohort:
-		return {"cohort": None, "quarter": None, "slots": [], "classes": [], "months": []}
+		return {
+			"cohort": None,
+			"quarter": None,
+			"slots": [],
+			"classes": [],
+			"months": [],
+			"starts_on": None,
+			"breaks": [],
+		}
+	doc = frappe.get_doc("CS17 Cohort", cohort)
 	if quarter:
 		require_quarter(quarter)
 	else:
-		quarter = current_quarter(cohort)
+		quarter = doc.current_quarter()
 	name = frappe.db.get_value(TIMETABLE, {"cohort": cohort, "quarter": quarter})
 	timetable = frappe.get_doc(TIMETABLE, name) if name else frappe.new_doc(TIMETABLE)
 	teachers = get_teachers([row.teacher for row in timetable.classes if row.teacher])
@@ -125,18 +149,21 @@ def read_timetable(cohort: str | None, quarter: str | None) -> dict:
 			}
 			for row in timetable.classes
 		],
-		"months": read_months(timetable, quarter_months(cohort, quarter), cohort),
+		"months": read_months(doc, quarter),
+		"starts_on": str(get_first_day(doc.start_date)),
+		"breaks": sorted(str(month) for month in doc.breaks()),
 	}
 
 
-def read_months(timetable: "frappe.model.document.Document", months: list[date], cohort: str) -> list[dict]:
-	exams = get_exam_dates(cohort, months[0], add_days(add_months(months[-1], 1), -1))
+def read_months(cohort: "frappe.model.document.Document", quarter: str) -> list[dict]:
+	months = cohort.quarter_months(quarter)
+	exams = get_exam_dates(cohort.name, months[0], get_last_day(months[-1]))
 	return [
 		{
 			"date": str(month),
 			"topics": [
 				{"subject": row.subject, "topics": row.topics.splitlines()}
-				for row in timetable.topics
+				for row in cohort.topics
 				if getdate(row.month) == month
 			],
 			"exams": [exam for exam in exams if exam["date"][:7] == str(month)[:7]],
@@ -230,6 +257,11 @@ def get_timetable_for_update(cohort: str, quarter: str) -> "frappe.model.documen
 		frappe.throw(_("Set the class times first."))
 	# Two faculty can edit at once: each save must start from the other's result.
 	return frappe.get_doc(TIMETABLE, name, for_update=True)
+
+
+def get_cohort_for_update(cohort: str) -> "frappe.model.document.Document":
+	require_faculty_for_cohort(cohort)
+	return frappe.get_doc("CS17 Cohort", cohort, for_update=True)
 
 
 def get_class_row(

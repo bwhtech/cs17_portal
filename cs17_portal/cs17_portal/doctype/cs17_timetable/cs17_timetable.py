@@ -1,17 +1,14 @@
 # Copyright (c) 2026, developers@bwh.tech and contributors
 # For license information, please see license.txt
 
-from datetime import date
 from itertools import pairwise
 
 import frappe
 from frappe import _
 from frappe.model.document import Document
-from frappe.utils import add_months, format_time, get_first_day, get_time, getdate
+from frappe.utils import format_time, get_time
 
 DAYS = ("Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday")
-QUARTERS = ("Q1", "Q2", "Q3", "Q4", "Q5", "Q6")
-MONTHS_IN_QUARTER = 3
 
 
 class CS17Timetable(Document):
@@ -38,15 +35,6 @@ class CS17Timetable(Document):
 		for slot in slots:
 			row = self.append("slots", rows.get(slot.get("name")) or {})
 			row.start_time, row.end_time = slot["start_time"], slot["end_time"]
-
-	def replace_topics(self, month: date, topics: dict[str, str]) -> None:
-		"""Set the topics of the given subjects in one month. Other subjects stay; no topics removes a subject."""
-		kept = [row for row in self.topics if getdate(row.month) != month or row.subject not in topics]
-		self.set("topics", kept)
-		for subject, text in topics.items():
-			lines = [line.strip() for line in text.splitlines() if line.strip()]
-			if lines:
-				self.append("topics", {"month": month, "subject": subject, "topics": "\n".join(lines)})
 
 	def slots_of(self, row: Document) -> list[Document]:
 		return [
@@ -107,21 +95,3 @@ class CS17Timetable(Document):
 
 def time_range(row: Document) -> str:
 	return f"{format_time(row.start_time, 'h:mm a')} - {format_time(row.end_time, 'h:mm a')}"
-
-
-def quarter_months(cohort: str, quarter: str) -> list[date]:
-	"""The first day of each month. Quarters count from the start of the cohort, so two cohorts
-	can be in different quarters on the same day; CS17 Quarter is shared by all cohorts."""
-	first = QUARTERS.index(quarter) * MONTHS_IN_QUARTER
-	return [add_months(first_month(cohort), first + offset) for offset in range(MONTHS_IN_QUARTER)]
-
-
-def current_quarter(cohort: str) -> str:
-	"""The first quarter before the cohort starts, and the last one after it ends."""
-	start, today = first_month(cohort), getdate()
-	months = (today.year - start.year) * 12 + today.month - start.month
-	return QUARTERS[min(max(months // MONTHS_IN_QUARTER, 0), len(QUARTERS) - 1)]
-
-
-def first_month(cohort: str) -> date:
-	return get_first_day(frappe.db.get_value("CS17 Cohort", cohort, "start_date"))

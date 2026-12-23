@@ -38,6 +38,7 @@ declare module 'vue' {
     AssignmentTable: typeof import('./src/components/assignments/AssignmentTable.vue')['default']
     AssignmentTimingDialog: typeof import('./src/components/faculty/AssignmentTimingDialog.vue')['default']
     AvatarCropper: typeof import('./src/components/settings/AvatarCropper.vue')['default']
+    BreaksDialog: typeof import('./src/components/timetable/BreaksDialog.vue')['default']
     ChildCard: typeof import('./src/components/guardian/ChildCard.vue')['default']
     ClassFormDialog: typeof import('./src/components/timetable/ClassFormDialog.vue')['default']
     ClassmateReviews: typeof import('./src/components/assignments/ClassmateReviews.vue')['default']

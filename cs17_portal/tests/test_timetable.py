@@ -29,6 +29,10 @@ class TestTimetable(IntegrationTestCase):
 		make_profile("Student", cls.other_cohort, cls.other_student_user, "Student 702")
 
 	def setUp(self):
+		# Each test rolls back only with the class, so clear what the others left.
+		frappe.db.delete("CS17 Exam", {"cohort": self.cohort})
+		for doctype in ("CS17 Break Month", "CS17 Timetable Topic"):
+			frappe.db.delete(doctype, {"parent": self.cohort, "parenttype": "CS17 Cohort"})
 		# Q1 is January to March 2026.
 		frappe.db.set_value("CS17 Cohort", self.cohort, "start_date", "2026-01-12")
 		frappe.set_user(self.faculty_user)
@@ -42,7 +46,7 @@ class TestTimetable(IntegrationTestCase):
 		timetable.save_class(self.cohort, "Q1", day, **time, subject=subject, **values)
 
 	def save_topics(self, topics: dict, month: str = "2026-02-01") -> None:
-		timetable.save_topics(self.cohort, "Q1", month, topics)
+		timetable.save_topics(self.cohort, month, topics)
 
 	def make_exam(self, *subjects: dict, **values) -> str:
 		for code in {row["subject"] for row in subjects}:
@@ -103,6 +107,7 @@ class TestTimetable(IntegrationTestCase):
 				lambda: timetable.save_class_times(self.cohort, "Q1", [MORNING]),
 				lambda: timetable.delete_class(self.cohort, "Q1", class_name),
 				lambda: self.save_topics({"Python": "Loops"}),
+				lambda: timetable.save_breaks(self.cohort, ["2026-02-01"]),
 			):
 				with self.assertRaises(frappe.PermissionError):
 					action()
@@ -214,8 +219,8 @@ class TestTimetable(IntegrationTestCase):
 		frappe.set_user(self.faculty_user)
 		self.save_topics({"Python": ""})
 		self.assertEqual([row["subject"] for row in self.read()["months"][1]["topics"]], ["English"])
-		with self.assertRaisesRegex(frappe.ValidationError, "not in Q1"):
-			self.save_topics({"Python": "Loops"}, month="2026-04-01")
+		with self.assertRaisesRegex(frappe.ValidationError, "not in any quarter"):
+			self.save_topics({"Python": "Loops"}, month="2025-12-01")
 
 	def test_exam_dates_of_the_month(self):
 		self.make_exam(
@@ -328,3 +333,45 @@ class TestTimetable(IntegrationTestCase):
 				self.save_exam(exam, *rows)
 		with self.assertRaisesRegex(frappe.ValidationError, "Someone else"):
 			self.save_exam(exam, python, modified="2026-01-01 00:00:00")
+
+	def months(self, quarter: str) -> list[str]:
+		return [month["date"][:7] for month in timetable.get_timetable(self.cohort, quarter)["months"]]
+
+	def test_a_break_month_makes_its_quarter_end_later(self):
+		self.save_topics({"Python": "Loops"})
+		self.save_topics({"Python": "Lists"}, month="2026-04-01")
+		timetable.save_breaks(self.cohort, ["2026-02-01", "2026-07-01"])
+
+		self.assertEqual(self.months("Q1"), ["2026-01", "2026-03", "2026-04"])
+		self.assertEqual(self.months("Q2"), ["2026-05", "2026-06", "2026-08"])
+		self.assertEqual(self.months("Q3"), ["2026-09", "2026-10", "2026-11"])
+		# April moved to Q1 with its topics, and February keeps its own for later.
+		self.assertEqual(self.read()["months"][2]["topics"], [{"subject": "Python", "topics": ["Lists"]}])
+		with self.assertRaisesRegex(frappe.ValidationError, "not in any quarter"):
+			self.save_topics({"Python": "Loops"})
+
+		timetable.save_breaks(self.cohort, [])
+		self.assertEqual(self.months("Q1"), ["2026-01", "2026-02", "2026-03"])
+		self.assertEqual(self.read()["months"][1]["topics"], [{"subject": "Python", "topics": ["Loops"]}])
+		with self.assertRaisesRegex(frappe.ValidationError, "before the cohort starts"):
+			timetable.save_breaks(self.cohort, ["2025-12-01"])
+
+	def test_a_break_opens_the_next_quarter_that_counts(self):
+		this_month = get_first_day(getdate())
+		frappe.db.set_value("CS17 Cohort", self.cohort, "start_date", add_months(this_month, -3))
+		self.assertEqual(timetable.get_timetable(self.cohort)["quarter"], "Q2")
+		timetable.save_breaks(self.cohort, [str(this_month)])
+		week = timetable.get_timetable(self.cohort)
+		self.assertEqual((week["quarter"], week["months"][0]["date"]), ("Q2", str(add_months(this_month, 1))))
+		# A break before this month leaves it in Q1.
+		timetable.save_breaks(self.cohort, [str(add_months(this_month, -1))])
+		self.assertEqual(timetable.get_timetable(self.cohort)["quarter"], "Q1")
+
+	def test_a_break_month_has_no_exams(self):
+		exam = self.make_exam({"subject": "PY703", "exam_date": "2026-02-17"}, exam_name="Quarter exam")
+		with self.assertRaisesRegex(frappe.ValidationError, "February 2026 has exams"):
+			timetable.save_breaks(self.cohort, ["2026-02-01"])
+		self.save_exam(exam, {"subject": "PY703", "date": "2026-03-17"})
+		timetable.save_breaks(self.cohort, ["2026-02-01"])
+		with self.assertRaisesRegex(frappe.ValidationError, "February 2026 is a break month"):
+			self.save_exam(exam, {"subject": "PY703", "date": "2026-02-17"})
