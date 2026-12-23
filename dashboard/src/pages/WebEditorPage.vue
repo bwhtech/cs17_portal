@@ -250,6 +250,7 @@ const statusLabel = computed(
 )
 
 let opened = false
+let previewedFiles: Files = {}
 let autosaveTimer: ReturnType<typeof setTimeout> | undefined
 let previewTimer: ReturnType<typeof setTimeout> | undefined
 let saving: Promise<boolean> = Promise.resolve(true)
@@ -295,6 +296,8 @@ function sortRank(path: string): number {
 }
 
 function updatePreview() {
+	if (!Object.keys(changesSince(previewedFiles, files.value)).length) return
+	previewedFiles = { ...files.value }
 	previewFiles.value = paths.value.map((path) => ({
 		path,
 		preview: isImage(path) ? 'image' : 'text',
