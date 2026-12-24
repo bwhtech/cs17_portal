@@ -128,9 +128,11 @@ test.describe("Timetable", () => {
 		await test.step("set the date of an exam subject", async () => {
 			await expect(page.getByText("No exams this month")).toBeVisible();
 			await page.getByRole("button", { name: "Edit exams" }).click();
-			const dialog = page.getByRole("dialog", { name: "Exam dates" });
-			await dialog.getByPlaceholder("No date").fill("17 Mar 2026");
-			await dialog.getByPlaceholder("No date").press("Enter");
+			const dialog = page.getByRole("dialog", { name: "Exams in March 2026" });
+			await dialog.getByLabel("Subject 1", { exact: true }).click();
+			await page.getByRole("option", { name: result.subjectName }).click();
+			await dialog.getByPlaceholder("Date").fill("17 Mar 2026");
+			await dialog.getByPlaceholder("Date").press("Enter");
 			await dialog.getByRole("button", { name: "Save" }).click();
 			await expect(dialog).toBeHidden();
 			const exam = page.getByRole("listitem").filter({ hasText: result.subjectName });

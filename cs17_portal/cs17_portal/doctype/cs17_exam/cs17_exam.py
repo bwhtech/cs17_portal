@@ -1,10 +1,12 @@
 # Copyright (c) 2026, developers@bwh.tech and contributors
 # For license information, please see license.txt
 
+from datetime import date
+
 import frappe
 from frappe import _
 from frappe.model.document import Document
-from frappe.utils import cstr, flt, getdate
+from frappe.utils import cstr, flt, get_first_day, getdate
 
 from cs17_portal.cs17_portal.doctype.cs17_grading_scale.cs17_grading_scale import get_default_scale
 
@@ -48,36 +50,37 @@ class CS17Exam(Document):
 		for row in self.subjects:
 			if not row.exam_date:
 				continue
-			date = getdate(row.exam_date)
-			if (self.start_date and date < getdate(self.start_date)) or (
-				self.end_date and date > getdate(self.end_date)
+			exam_date = getdate(row.exam_date)
+			if (self.start_date and exam_date < getdate(self.start_date)) or (
+				self.end_date and exam_date > getdate(self.end_date)
 			):
 				frappe.throw(
 					_("Subject {0}: the exam date must be within the dates of the exam.").format(row.subject)
 				)
 
-	def replace_dates(self, dates: list[dict]) -> None:
-		"""Set the subjects and their dates. A subject keeps its marks setup, and a renamed row passes it on."""
-		wanted = {row["subject"] for row in dates}
+	def replace_dates(self, month: date, dates: list[dict]) -> None:
+		"""Set which subjects have their exam in a month. A subject left out only loses its date
+		there: it stays in the exam, because its marks and results do not depend on the calendar."""
+		had_dates = any(row.exam_date for row in self.subjects)
+		for row in self.subjects:
+			if row.exam_date and get_first_day(row.exam_date) == month:
+				row.exam_date = None
 		by_subject = {row.subject: row for row in self.subjects}
-		by_name = {row.name: row for row in self.subjects if row.subject not in wanted}
-		rows = []
-		for idx, values in enumerate(dates, start=1):
-			row = by_subject.get(values["subject"]) or by_name.pop(values.get("name"), None)
-			row = row or frappe.new_doc("CS17 Exam Subject")
-			row.update({"subject": values["subject"], "exam_date": values.get("date") or None, "idx": idx})
-			rows.append(row)
-		self.set("subjects", rows)
-		self.fit_dates_to_subjects()
+		for values in dates:
+			row = by_subject.get(values["subject"]) or self.append("subjects", {"subject": values["subject"]})
+			row.exam_date = values["date"]
+		self.fit_dates_to_subjects(had_dates)
 
-	def fit_dates_to_subjects(self) -> None:
+	def fit_dates_to_subjects(self, had_dates: bool) -> None:
 		dates = [getdate(row.exam_date) for row in self.subjects if row.exam_date]
-		if not dates:
-			return
-		# While a subject has no date yet, the exam keeps the days it already had.
-		if len(dates) < len(self.subjects):
-			dates += [getdate(date) for date in (self.start_date, self.end_date) if date]
-		self.start_date, self.end_date = min(dates), max(dates)
+		if dates:
+			# While a subject has no date yet, the exam keeps the days it already had.
+			if len(dates) < len(self.subjects):
+				dates += [getdate(day) for day in (self.start_date, self.end_date) if day]
+			self.start_date, self.end_date = min(dates), max(dates)
+		elif had_dates:
+			# The days of the exam came from its subjects, and none has a date now.
+			self.start_date = self.end_date = None
 
 	def validate_subjects(self):
 		if not self.subjects:
