@@ -73,9 +73,17 @@ class TestTimetable(IntegrationTestCase):
 		).insert(ignore_permissions=True)
 		return exam.name
 
-	def save_exam(self, exam: str, *subjects: dict, modified: str | None = None) -> None:
+	def save_exam(
+		self, exam: str, *subjects: dict, month: str = "2026-02-01", modified: str | None = None
+	) -> None:
 		modified = modified or str(frappe.db.get_value("CS17 Exam", exam, "modified"))
-		exam_dates.save_exam(self.cohort, exam, modified, list(subjects))
+		exam_dates.save_exam(self.cohort, exam, month, modified, list(subjects))
+
+	def exam_days(self, title: str) -> list[list[str]]:
+		return [
+			[row["date"] for row in month["exams"] if row["title"] == title]
+			for month in self.read()["months"]
+		]
 
 	def slots(self) -> list[dict]:
 		return self.read()["slots"]
@@ -274,44 +282,63 @@ class TestTimetable(IntegrationTestCase):
 				end_date="2026-02-18",
 			)
 
-	def test_faculty_change_the_subjects_and_dates_of_an_exam(self):
+	def test_faculty_set_the_exam_dates_of_a_month(self):
 		exam = self.make_exam(
-			{"subject": "PY703", "exam_date": "2026-02-16", "max_marks": 40},
+			{"subject": "PY703", "exam_date": "2026-01-16", "max_marks": 40},
 			{"subject": "WEB703", "exam_date": "2026-02-18", "max_marks": 60},
+			{"subject": "MATH703", "exam_date": "2026-02-20", "max_marks": 50},
 			exam_name="Quarter exam",
-			start_date="2026-02-16",
-			end_date="2026-02-18",
+			start_date="2026-01-16",
+			end_date="2026-02-20",
 		)
-		self.make_exam({"subject": "ENG703"}, {"subject": "ENG704"}, exam_name="Other exam")
+		self.make_exam({"subject": "ENG703"}, exam_name="Other exam")
 		frappe.set_user(self.faculty_user)
-		python, web = next(row for row in exam_dates.get_exams(self.cohort)["exams"] if row["name"] == exam)[
-			"subjects"
-		]
 
-		# Python stays in the exam, so it keeps its own marks and English is new.
+		def dates() -> list[tuple]:
+			return [
+				(row.subject, row.max_marks, row.exam_date and str(row.exam_date))
+				for row in frappe.get_doc("CS17 Exam", exam).subjects
+			]
+
+		def days() -> tuple:
+			return frappe.db.get_value("CS17 Exam", exam, ["start_date", "end_date"])
+
+		# Maths leaves February but not the exam. Python is in January, so it stays as it is.
 		self.save_exam(
-			exam,
-			{**python, "subject": "ENG703"},
-			{**web, "date": "2026-03-02"},
-			{"subject": "PY703", "date": "2026-03-03"},
+			exam, {"subject": "WEB703", "date": "2026-02-19"}, {"subject": "ENG703", "date": "2026-02-23"}
 		)
-		doc = frappe.get_doc("CS17 Exam", exam)
 		self.assertEqual(
-			[(row.subject, row.subject_name, str(row.exam_date)) for row in doc.subjects],
+			dates(),
 			[
-				("ENG703", "Eng703", "2026-02-16"),
-				("WEB703", "Web703", "2026-03-02"),
-				("PY703", "Py703", "2026-03-03"),
+				("PY703", 40, "2026-01-16"),
+				("WEB703", 60, "2026-02-19"),
+				("MATH703", 50, None),
+				("ENG703", 100, "2026-02-23"),
 			],
 		)
-		marks = {row.subject: row.max_marks for row in doc.subjects}
-		self.assertEqual((marks["WEB703"], marks["PY703"]), (60, 40))
-		self.assertEqual((str(doc.start_date), str(doc.end_date)), ("2026-02-16", "2026-03-03"))
+		self.assertEqual([str(day) for day in days()], ["2026-01-16", "2026-02-23"])
 
-		# A subject swapped for another passes its marks on.
-		self.save_exam(exam, {"name": web["name"], "subject": "ENG704", "date": "2026-03-02"})
-		[row] = frappe.get_doc("CS17 Exam", exam).subjects
-		self.assertEqual((row.subject_name, row.max_marks), ("Eng704", 60))
+		self.save_exam(exam)
+		self.save_exam(exam, month="2026-01-01")
+		self.assertEqual([date for _subject, _marks, date in dates()], [None] * 4)
+		self.assertEqual(days(), (None, None))
+		self.assertEqual(self.exam_days("Quarter exam"), [[], [], []])
+
+	def test_subject_with_a_published_result_can_leave_a_month(self):
+		exam = self.make_exam(
+			{"subject": "PY703", "exam_date": "2026-02-16"},
+			{"subject": "MATH703", "exam_date": "2026-02-18"},
+			exam_name="Quarter exam",
+		)
+		student = frappe.db.get_value("CS17 Profile", {"user": self.student_user})
+		result = frappe.get_doc({"doctype": "CS17 Result", "exam": exam, "student": student})
+		result.insert(ignore_permissions=True)
+		self.assertIn("MATH703", [row.subject for row in result.scores])
+		result.db_set("is_published", 1)
+
+		self.save_exam(exam, {"subject": "PY703", "date": "2026-02-16"})
+		self.save_exam(exam, {"subject": "MATH703", "date": "2026-01-20"}, month="2026-01-01")
+		self.assertEqual(self.exam_days("Quarter exam"), [["2026-01-20"], ["2026-02-16"], []])
 
 	def test_exam_changes_are_checked(self):
 		exam = self.make_exam({"subject": "PY703"}, exam_name="Quarter exam")
@@ -322,13 +349,14 @@ class TestTimetable(IntegrationTestCase):
 				with self.assertRaises(frappe.PermissionError):
 					action()
 		with self.assertRaises(frappe.DoesNotExistError):
-			exam_dates.save_exam(self.other_cohort, exam, "2026-01-01", [python])
+			exam_dates.save_exam(self.other_cohort, exam, "2026-02-01", "2026-01-01", [python])
 
 		frappe.set_user(self.faculty_user)
 		for rows, message in (
-			([], "At least one subject"),
 			([python, python], "more than once"),
-			([{"date": "2026-02-16"}], "Choose a subject"),
+			([{"date": "2026-02-16"}], "needs a subject and a date"),
+			([{"subject": "PY703"}], "needs a subject and a date"),
+			([{"subject": "PY703", "date": "2026-03-01"}], "must be in February 2026"),
 		):
 			with self.assertRaisesRegex(frappe.ValidationError, message):
 				self.save_exam(exam, *rows)
@@ -372,7 +400,7 @@ class TestTimetable(IntegrationTestCase):
 		exam = self.make_exam({"subject": "PY703", "exam_date": "2026-02-17"}, exam_name="Quarter exam")
 		with self.assertRaisesRegex(frappe.ValidationError, "February 2026 has exams"):
 			timetable.save_breaks(self.cohort, ["2026-02-01"])
-		self.save_exam(exam, {"subject": "PY703", "date": "2026-03-17"})
+		self.save_exam(exam, {"subject": "PY703", "date": "2026-03-17"}, month="2026-03-01")
 		timetable.save_breaks(self.cohort, ["2026-02-01"])
 		with self.assertRaisesRegex(frappe.ValidationError, "February 2026 is a break month"):
 			self.save_exam(exam, {"subject": "PY703", "date": "2026-02-17"})

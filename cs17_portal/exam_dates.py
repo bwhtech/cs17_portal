@@ -20,7 +20,7 @@ def get_exams(cohort: str) -> dict:
 	rows = frappe.get_all(
 		"CS17 Exam Subject",
 		filters={"parent": ("in", [exam.name for exam in exams]), "parenttype": "CS17 Exam"},
-		fields=["name", "parent", "subject", "exam_date"],
+		fields=["parent", "subject", "exam_date"],
 		order_by="idx asc",
 	)
 	used = {row.subject for row in rows}
@@ -32,7 +32,7 @@ def get_exams(cohort: str) -> dict:
 				"start_date": exam.start_date and str(exam.start_date),
 				"modified": str(exam.modified),
 				"subjects": [
-					{"name": row.name, "subject": row.subject, "date": str(row.exam_date or "")}
+					{"subject": row.subject, "date": str(row.exam_date or "")}
 					for row in rows
 					if row.parent == exam.name
 				],
@@ -51,23 +51,26 @@ def get_exams(cohort: str) -> dict:
 
 
 @frappe.whitelist(methods=["POST"])
-def save_exam(cohort: str, exam: str, modified: str, subjects: list | str) -> None:
-	"""Set the subjects of an exam and the date of each."""
+def save_exam(cohort: str, exam: str, month: str, modified: str, subjects: list | str) -> None:
+	"""Set the subjects of an exam that have a date in `month`. The dates in other months stay."""
 	require_faculty_for_cohort(cohort)
 	if frappe.db.get_value("CS17 Exam", exam, "cohort") != cohort:
 		frappe.throw(_("This exam is not in {0}.").format(cohort), frappe.DoesNotExistError)
 	if isinstance(subjects, str):
 		subjects = json.loads(subjects)
-	if any(not row.get("subject") for row in subjects):
-		frappe.throw(_("Choose a subject in every row."))
-	breaks = frappe.get_doc("CS17 Cohort", cohort).breaks()
-	for row in subjects:
-		if row.get("date") and get_first_day(row["date"]) in breaks:
-			frappe.throw(_("{0} is a break month.").format(format_date(row["date"], "MMMM yyyy")))
+	if any(not row.get("subject") or not row.get("date") for row in subjects):
+		frappe.throw(_("Every exam needs a subject and a date."))
+	if len({row["subject"] for row in subjects}) < len(subjects):
+		frappe.throw(_("A subject is listed more than once."))
+	first = get_first_day(month)
+	if any(get_first_day(row["date"]) != first for row in subjects):
+		frappe.throw(_("Every exam must be in {0}.").format(format_date(first, "MMMM yyyy")))
+	if subjects and first in frappe.get_doc("CS17 Cohort", cohort).breaks():
+		frappe.throw(_("{0} is a break month.").format(format_date(first, "MMMM yyyy")))
 
 	doc = frappe.get_doc("CS17 Exam", exam, for_update=True)
 	# The rows replace the saved ones, so they must not come from an older copy.
 	if get_datetime(doc.modified) != get_datetime(modified):
 		frappe.throw(_("Someone else changed this exam. Close this and open it again."))
-	doc.replace_dates(subjects)
+	doc.replace_dates(first, subjects)
 	doc.save(ignore_permissions=True)
