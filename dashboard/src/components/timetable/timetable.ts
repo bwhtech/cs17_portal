@@ -52,6 +52,8 @@ export interface TimetableMonth {
 
 /** One quarter of one cohort. */
 export interface Timetable {
+	/** The quarters this one can be filled from. Only faculty get them, while there are no classes. */
+	copy_from?: string[]
 	cohort: string | null
 	/** Null when the student has no cohort yet. */
 	quarter: string | null

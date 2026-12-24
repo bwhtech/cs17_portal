@@ -36,6 +36,15 @@ class CS17Timetable(Document):
 			row = self.append("slots", rows.get(slot.get("name")) or {})
 			row.start_time, row.end_time = slot["start_time"], slot["end_time"]
 
+	def copy_week(self, source: Document) -> None:
+		"""Take the class times and classes of another timetable. The times must come along to fit the classes."""
+		times = ("start_time", "end_time")
+		for table, fields in (
+			("slots", times),
+			("classes", ("day", *times, "subject", "sub_heading", "teacher")),
+		):
+			self.set(table, [{field: row.get(field) for field in fields} for row in source.get(table)])
+
 	def slots_of(self, row: Document) -> list[Document]:
 		return [
 			slot
