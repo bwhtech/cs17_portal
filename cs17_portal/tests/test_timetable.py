@@ -31,6 +31,8 @@ class TestTimetable(IntegrationTestCase):
 	def setUp(self):
 		# Each test rolls back only with the class, so clear what the others left.
 		frappe.db.delete("CS17 Exam", {"cohort": self.cohort})
+		for name in frappe.get_all("CS17 Timetable", {"cohort": self.cohort}, pluck="name"):
+			frappe.delete_doc("CS17 Timetable", name, force=True)
 		for doctype in ("CS17 Break Month", "CS17 Timetable Topic", "CS17 Holiday"):
 			frappe.db.delete(doctype, {"parent": self.cohort, "parenttype": "CS17 Cohort"})
 		# Q1 is January to March 2026.
@@ -99,6 +101,44 @@ class TestTimetable(IntegrationTestCase):
 		self.assertEqual((row["subject"], row["sub_heading"]), ("English", "Grammar"))
 		self.assertEqual(row["teacher"]["full_name"], "Faculty 701")
 
+	def test_an_empty_quarter_takes_the_week_of_another(self):
+		self.save_topics({"English": "Grammar"})
+		copy = lambda quarter, source: timetable.copy_quarter(self.cohort, quarter, source)  # noqa: E731
+		read = lambda quarter: timetable.get_timetable(self.cohort, quarter)  # noqa: E731
+		self.assertEqual(read("Q2")["copy_from"], [])
+		for source in ("Q1", "Q3", "Q9"):
+			with self.assertRaisesRegex(frappe.ValidationError, f"{source} has no classes to copy"):
+				copy("Q2", source)
+
+		self.add(sub_heading="Grammar", teacher=self.faculty_user)
+		# Q2 has other times but no class, so the times of Q1 take their place.
+		timetable.save_class_times(self.cohort, "Q2", [{"start_time": "08:00", "end_time": "09:00"}])
+		self.assertEqual(read("Q2")["copy_from"], ["Q1"])
+		self.assertEqual(read("Q1")["copy_from"], [])
+		copy("Q2", "Q1")
+
+		def week(quarter: str) -> list[list[dict]]:
+			data = read(quarter)
+			return [
+				[{key: row[key] for key in row if key != "name"} for row in data[table]]
+				for table in ("slots", "classes")
+			]
+
+		self.assertEqual(week("Q2"), week("Q1"))
+		self.assertEqual(week("Q2")[1][0]["teacher"]["full_name"], "Faculty 701")
+		self.assertEqual([month["topics"] for month in read("Q2")["months"]], [[], [], []])
+		self.assertEqual(read("Q2")["copy_from"], [])
+		self.assertEqual(read("Q4")["copy_from"], ["Q1", "Q2"])
+		with self.assertRaisesRegex(frappe.ValidationError, "Q2 already has classes"):
+			copy("Q2", "Q1")
+
+		# The copy is its own timetable. Clearing it leaves its times, and it can be filled again.
+		timetable.clear_classes(self.cohort, "Q2")
+		self.assertEqual(week("Q2"), [week("Q1")[0], []])
+		self.assertEqual(len(read("Q1")["classes"]), 1)
+		copy("Q2", "Q1")
+		self.assertEqual(week("Q2"), week("Q1"))
+
 	def test_student_of_another_cohort_does_not_see_it(self):
 		self.add()
 		frappe.set_user(self.other_student_user)
@@ -116,6 +156,8 @@ class TestTimetable(IntegrationTestCase):
 				lambda: timetable.delete_class(self.cohort, "Q1", class_name),
 				lambda: self.save_topics({"Python": "Loops"}),
 				lambda: timetable.save_breaks(self.cohort, ["2026-02-01"]),
+				lambda: timetable.copy_quarter(self.cohort, "Q2", "Q1"),
+				lambda: timetable.clear_classes(self.cohort, "Q1"),
 				lambda: timetable.save_holidays(self.cohort, "2026-02-01", []),
 			):
 				with self.assertRaises(frappe.PermissionError):

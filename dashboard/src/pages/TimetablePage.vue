@@ -1,7 +1,13 @@
 <template>
 	<AppHeader title="Calendar">
 		<template v-if="isFaculty && timetable?.slots.length" #actions>
-			<Button icon-left="lucide-clock" label="Edit times" @click="openTimes" />
+			<TimetableActions
+				:cohort="cohort"
+				:quarter="quarter"
+				:timetable="timetable"
+				@edit-times="openTimes"
+				@changed="timetableCall.reload()"
+			/>
 		</template>
 	</AppHeader>
 
@@ -52,17 +58,41 @@
 			"
 		>
 			<template v-if="isFaculty" #action>
-				<Button variant="solid" theme="gray" label="Set class times" @click="openTimes" />
+				<div class="flex flex-wrap justify-center gap-2">
+					<CopyQuarterButton
+						v-if="timetable.copy_from?.length"
+						:cohort="cohort"
+						:quarter="quarter"
+						:sources="timetable.copy_from"
+						@copied="timetableCall.reload()"
+					/>
+					<Button
+						variant="solid"
+						theme="gray"
+						label="Set class times"
+						@click="openTimes"
+					/>
+				</div>
 			</template>
 		</EmptyState>
 
-		<component
-			:is="isDesktop ? TimetableWeek : TimetableDay"
-			v-else
-			:timetable="timetable"
-			:editable="isFaculty"
-			@select="openCell"
-		/>
+		<template v-else>
+			<!-- On a phone the header has no room for a second button. -->
+			<div v-if="!isDesktop && timetable.copy_from?.length" class="flex justify-center">
+				<CopyQuarterButton
+					:cohort="cohort"
+					:quarter="quarter"
+					:sources="timetable.copy_from"
+					@copied="timetableCall.reload()"
+				/>
+			</div>
+			<component
+				:is="isDesktop ? TimetableWeek : TimetableDay"
+				:timetable="timetable"
+				:editable="isFaculty"
+				@select="openCell"
+			/>
+		</template>
 
 		<MonthPlan
 			v-if="!failed && timetable?.months.length"
@@ -141,9 +171,11 @@ import AppHeader from '@/components/shell/AppHeader.vue'
 import BreaksDialog from '@/components/timetable/BreaksDialog.vue'
 import ClassFormDialog from '@/components/timetable/ClassFormDialog.vue'
 import ClassTimesDialog from '@/components/timetable/ClassTimesDialog.vue'
+import CopyQuarterButton from '@/components/timetable/CopyQuarterButton.vue'
 import ExamDatesDialog from '@/components/timetable/ExamDatesDialog.vue'
 import HolidaysDialog from '@/components/timetable/HolidaysDialog.vue'
 import MonthPlan from '@/components/timetable/MonthPlan.vue'
+import TimetableActions from '@/components/timetable/TimetableActions.vue'
 import TimetableDay from '@/components/timetable/TimetableDay.vue'
 import TimetableWeek from '@/components/timetable/TimetableWeek.vue'
 import TopicsDialog from '@/components/timetable/TopicsDialog.vue'

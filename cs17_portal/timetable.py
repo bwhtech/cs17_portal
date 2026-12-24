@@ -21,7 +21,8 @@ def get_my_timetable(quarter: str | None = None) -> dict:
 @frappe.whitelist(methods=["GET"])
 def get_timetable(cohort: str, quarter: str | None = None) -> dict:
 	require_faculty_for_cohort(cohort)
-	return read_timetable(cohort, quarter)
+	timetable = read_timetable(cohort, quarter)
+	return {**timetable, "copy_from": [] if timetable["classes"] else quarters_with_classes(cohort)}
 
 
 @frappe.whitelist(methods=["POST"])
@@ -35,13 +36,22 @@ def save_class_times(cohort: str, quarter: str, slots: list | str) -> None:
 	if any(not slot.get("start_time") or not slot.get("end_time") for slot in slots):
 		frappe.throw(_("Every class time needs a start and an end."))
 
-	name = frappe.db.get_value(TIMETABLE, {"cohort": cohort, "quarter": quarter})
-	timetable = (
-		frappe.get_doc(TIMETABLE, name, for_update=True)
-		if name
-		else frappe.new_doc(TIMETABLE, cohort=cohort, quarter=quarter)
-	)
+	timetable = get_or_new_timetable(cohort, quarter)
 	timetable.replace_slots(slots)
+	timetable.save(ignore_permissions=True)
+
+
+@frappe.whitelist(methods=["POST"])
+def copy_quarter(cohort: str, quarter: str, source: str) -> None:
+	"""Fill a quarter that has no classes with the class times and classes of `source`."""
+	require_faculty_for_cohort(cohort)
+	require_quarter(quarter)
+	if source not in quarters_with_classes(cohort):
+		frappe.throw(_("{0} has no classes to copy.").format(source))
+	timetable = get_or_new_timetable(cohort, quarter)
+	if timetable.classes:
+		frappe.throw(_("{0} already has classes.").format(quarter))
+	timetable.copy_week(frappe.get_doc(TIMETABLE, {"cohort": cohort, "quarter": source}))
 	timetable.save(ignore_permissions=True)
 
 
@@ -81,6 +91,14 @@ def save_class(
 def delete_class(cohort: str, quarter: str, class_name: str) -> None:
 	timetable = get_timetable_for_update(cohort, quarter)
 	timetable.remove(get_class_row(timetable, class_name))
+	timetable.save(ignore_permissions=True)
+
+
+@frappe.whitelist(methods=["POST"])
+def clear_classes(cohort: str, quarter: str) -> None:
+	"""Delete every class of a quarter. Its class times stay."""
+	timetable = get_timetable_for_update(cohort, quarter)
+	timetable.set("classes", [])
 	timetable.save(ignore_permissions=True)
 
 
@@ -129,6 +147,25 @@ def save_breaks(cohort: str, months: list[str] | str) -> None:
 			)
 	doc.set("break_months", [{"month": month} for month in breaks])
 	doc.save(ignore_permissions=True)
+
+
+def quarters_with_classes(cohort: str) -> list[str]:
+	timetables = frappe.get_all(TIMETABLE, filters={"cohort": cohort}, fields=["name", "quarter"])
+	filled = frappe.get_all(
+		"CS17 Timetable Class",
+		filters={"parent": ("in", [row.name for row in timetables]), "parenttype": TIMETABLE},
+		pluck="parent",
+		distinct=True,
+		order_by=None,
+	)
+	return sorted(row.quarter for row in timetables if row.name in filled)
+
+
+def get_or_new_timetable(cohort: str, quarter: str) -> "frappe.model.document.Document":
+	name = frappe.db.get_value(TIMETABLE, {"cohort": cohort, "quarter": quarter})
+	if name:
+		return frappe.get_doc(TIMETABLE, name, for_update=True)
+	return frappe.new_doc(TIMETABLE, cohort=cohort, quarter=quarter)
 
 
 def read_timetable(cohort: str | None, quarter: str | None) -> dict:
