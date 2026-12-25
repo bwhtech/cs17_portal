@@ -12,7 +12,8 @@
   "disabled",
   "break_months",
   "topics",
-  "holidays"
+  "holidays",
+  "parents_days"
  ],
  "fields": [
   {
@@ -56,12 +57,19 @@
    "fieldtype": "Table",
    "label": "Holidays",
    "options": "CS17 Holiday"
+  },
+  {
+   "description": "Shown on the calendar page.",
+   "fieldname": "parents_days",
+   "fieldtype": "Table",
+   "label": "Parents' Days",
+   "options": "CS17 Parents Day"
   }
  ],
  "grid_page_length": 50,
  "link_display_mode": "Search",
  "links": [],
- "modified": "2026-12-24 00:30:00.000000",
+ "modified": "2026-12-25 12:00:00.000000",
  "modified_by": "Administrator",
  "module": "CS17 Portal",
  "name": "CS17 Cohort",

@@ -166,18 +166,45 @@ test.describe("Timetable", () => {
 		});
 
 		await test.step("add a holiday", async () => {
-			await page.getByRole("button", { name: "Edit holidays" }).click();
-			const dialog = page.getByRole("dialog", { name: "Holidays in March 2026" });
+			await page.getByRole("button", { name: "Edit holidays and Parents' Day" }).click();
+			const dialog = page.getByRole("dialog", {
+				name: "Holidays / Parents' Day in March 2026",
+			});
 			await dialog.getByLabel("Name of holiday 1").fill("Holi");
 			await dialog.getByRole("button", { name: "Save" }).click();
 			await expect(dialog.getByText("needs a name and a date")).toBeVisible();
-			await dialog.getByPlaceholder("Date").fill("4 Mar 2026");
-			await dialog.getByPlaceholder("Date").press("Enter");
+			await dialog.getByPlaceholder("From").fill("4 Mar 2026");
+			await dialog.getByPlaceholder("From").press("Enter");
+			await dialog.getByPlaceholder("To (optional)").fill("6 Mar 2026");
+			await dialog.getByPlaceholder("To (optional)").press("Enter");
 			await dialog.getByRole("button", { name: "Save" }).click();
 			await expect(dialog).toBeHidden();
 			await expect(page.getByRole("listitem").filter({ hasText: "Holi" })).toContainText(
-				"4"
+				"4–6"
 			);
+		});
+
+		await test.step("add two Parents' Days, then remove one", async () => {
+			const box = page.getByRole("region", { name: "Holidays / Parents' Day" });
+			await expect(box).toContainText("Parents' Day not decided for March");
+			await box.getByRole("button", { name: "Edit holidays and Parents' Day" }).click();
+			const dialog = page.getByRole("dialog", { name: "Parents' Day in March 2026" });
+			const dates = dialog.getByPlaceholder("Date");
+			await dialog.getByRole("button", { name: "Add Parents' Day" }).click();
+			await dates.fill("28 Mar 2026");
+			await dates.press("Enter");
+			await dialog.getByRole("button", { name: "Add Parents' Day" }).click();
+			await dates.nth(1).fill("1 Mar 2026");
+			await dates.nth(1).press("Enter");
+			await dialog.getByRole("button", { name: "Save" }).click();
+			await expect(dialog).toBeHidden();
+			const rows = box.getByRole("listitem");
+			await expect(rows).toHaveText([/^1\s*Sun.*Parents' Day/, /Holi/, /^28.*Parents' Day/]);
+			await box.getByRole("button", { name: "Edit holidays and Parents' Day" }).click();
+			await dialog.getByRole("button", { name: "Remove Parents' Day 2" }).click();
+			await dialog.getByRole("button", { name: "Save" }).click();
+			await expect(dialog).toBeHidden();
+			await expect(rows).toHaveText([/Parents' Day/, /Holi/]);
 		});
 
 		await test.step("another quarter has its own timetable and months", async () => {
@@ -223,9 +250,14 @@ test.describe("Timetable", () => {
 			await expect(studentPage.getByText(result.subjectName)).toBeVisible();
 			await expect(studentPage.getByRole("button", { name: "Edit exams" })).toHaveCount(0);
 			await expect(studentPage.getByText("Holi", { exact: true })).toBeVisible();
-			await expect(studentPage.getByRole("button", { name: "Edit holidays" })).toHaveCount(
-				0
-			);
+			await expect(
+				studentPage.getByRole("button", { name: "Edit holidays and Parents' Day" })
+			).toHaveCount(0);
+			await expect(studentPage.getByText("Parents' Day", { exact: true })).toBeVisible();
+			await studentPage.getByRole("radio", { name: "February" }).click();
+			await expect(
+				studentPage.getByText("Parents' Day not decided for February")
+			).toBeVisible();
 			await expect(studentPage.locator("table button")).toHaveCount(0);
 			await expect(studentPage.getByRole("button", { name: "Edit times" })).toHaveCount(0);
 			await context.close();

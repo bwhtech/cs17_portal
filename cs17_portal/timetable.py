@@ -115,18 +115,37 @@ def save_topics(cohort: str, month: str, topics: dict[str, str] | str) -> None:
 
 
 @frappe.whitelist(methods=["POST"])
-def save_holidays(cohort: str, month: str, holidays: list | str) -> None:
-	"""Set the holidays of a month, each with a `date` and a `title`."""
+def save_holidays(
+	cohort: str, month: str, holidays: list | str, parents_days: list[str] | str | None = None
+) -> None:
+	"""Set the holidays of a month, each with a `date`, a `title` and an `end_date` if it is longer
+	than a day. `parents_days` are dates; without it they stay as they are."""
 	doc = get_cohort_for_update(cohort)
 	if isinstance(holidays, str):
 		holidays = json.loads(holidays)
+	if isinstance(parents_days, str):
+		parents_days = json.loads(parents_days)
 	first = get_first_day(month)
-	rows = [{"date": row.get("date"), "title": (row.get("title") or "").strip()} for row in holidays]
+	rows = [
+		{
+			"date": row.get("date"),
+			"end_date": row.get("end_date") or None,
+			"title": (row.get("title") or "").strip(),
+		}
+		for row in holidays
+	]
 	if any(not row["date"] or not row["title"] for row in rows):
 		frappe.throw(_("Every holiday needs a name and a date."))
-	if any(get_first_day(row["date"]) != first for row in rows):
+	if any(
+		getdate(row["date"]) > get_last_day(first) or getdate(row["end_date"] or row["date"]) < first
+		for row in rows
+	):
 		frappe.throw(_("Every holiday must be in {0}.").format(format_date(first, "MMMM yyyy")))
+	if any(not day or get_first_day(day) != first for day in parents_days or []):
+		frappe.throw(_("Every Parents' Day must be in {0}.").format(format_date(first, "MMMM yyyy")))
 	doc.replace_holidays(first, rows)
+	if parents_days is not None:
+		doc.replace_parents_days(first, {getdate(day) for day in parents_days})
 	doc.save(ignore_permissions=True)
 
 
@@ -221,10 +240,15 @@ def read_months(cohort: "frappe.model.document.Document", quarter: str) -> list[
 			],
 			"exams": [exam for exam in exams if exam["date"][:7] == str(month)[:7]],
 			"holidays": [
-				{"name": row.name, "title": row.title, "date": str(row.date)}
-				for row in cohort.holidays
-				if get_first_day(row.date) == month
+				{
+					"name": row.name,
+					"title": row.title,
+					"date": str(row.date),
+					"end_date": str(row.end_date) if row.end_date else None,
+				}
+				for row in cohort.holidays_in(month)
 			],
+			"parents_days": [str(day) for day in cohort.parents_days_in(month)],
 		}
 		for month in months
 	]

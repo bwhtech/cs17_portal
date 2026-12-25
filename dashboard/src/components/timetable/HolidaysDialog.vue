@@ -1,24 +1,40 @@
 <template>
-	<Dialog v-model:open="open" :title="`Holidays in ${dayjs(month.date).format('MMMM YYYY')}`">
+	<Dialog
+		v-model:open="open"
+		:title="`Holidays / Parents' Day in ${dayjs(month.date).format('MMMM YYYY')}`"
+	>
 		<div class="space-y-4">
-			<ul v-if="rows.length" class="space-y-2">
-				<li v-for="(row, index) in rows" :key="row.key" class="flex items-center gap-2">
+			<ul v-if="rows.length" class="space-y-4 sm:space-y-2">
+				<li
+					v-for="(row, index) in rows"
+					:key="row.key"
+					class="grid grid-cols-[1fr_1fr_auto] items-center gap-2 sm:grid-cols-[1fr_8.5rem_8.5rem_auto]"
+				>
 					<TextInput
 						v-model="row.title"
-						class="min-w-0 flex-1"
+						class="col-span-2 min-w-0 sm:col-span-1"
 						placeholder="Name"
 						:aria-label="`Name of holiday ${index + 1}`"
 					/>
 					<DatePicker
 						v-model="row.date"
-						class="min-w-0 flex-1"
+						class="min-w-0"
 						format="D MMM YYYY"
-						placeholder="Date"
+						placeholder="From"
 						:min="month.date"
 						:max="lastDay"
-						:aria-label="`Date of holiday ${index + 1}`"
+						:aria-label="`First day of holiday ${index + 1}`"
+					/>
+					<DatePicker
+						v-model="row.end_date"
+						class="min-w-0"
+						format="D MMM YYYY"
+						placeholder="To (optional)"
+						:min="row.date || month.date"
+						:aria-label="`Last day of holiday ${index + 1}`"
 					/>
 					<Button
+						class="col-start-3 row-start-1 sm:col-start-4"
 						variant="ghost"
 						icon="lucide-trash-2"
 						tooltip="Remove"
@@ -29,6 +45,39 @@
 			</ul>
 
 			<Button icon-left="lucide-plus" label="Add holiday" @click="addRow" />
+
+			<div class="space-y-2 border-t border-outline-gray-2 pt-4">
+				<h3 class="text-base-medium text-ink-orange-8">Parents' Day</h3>
+				<ul v-if="parentsDays.length" class="space-y-2">
+					<li
+						v-for="(row, index) in parentsDays"
+						:key="row.key"
+						class="flex items-center gap-2"
+					>
+						<DatePicker
+							v-model="row.date"
+							class="min-w-0 flex-1"
+							format="D MMM YYYY"
+							placeholder="Date"
+							:min="month.date"
+							:max="lastDay"
+							:aria-label="`Parents' Day ${index + 1}`"
+						/>
+						<Button
+							variant="ghost"
+							icon="lucide-trash-2"
+							tooltip="Remove"
+							:aria-label="`Remove Parents' Day ${index + 1}`"
+							@click="parentsDays.splice(index, 1)"
+						/>
+					</li>
+				</ul>
+				<Button
+					icon-left="lucide-plus"
+					label="Add Parents' Day"
+					@click="parentsDays.push(toDay(''))"
+				/>
+			</div>
 			<ErrorMessage :message="error" />
 		</div>
 
@@ -68,16 +117,26 @@ const emit = defineEmits<{ saved: [] }>()
 const lastDay = dayjs(props.month.date).endOf('month').format('YYYY-MM-DD')
 
 let lastKey = 0
-const toRow = ({ title, date }: HolidayInput) => ({ title, date, key: ++lastKey })
-const addRow = () => rows.value.push(toRow({ title: '', date: '' }))
+const toRow = ({ title, date, end_date }: HolidayInput) => ({
+	title,
+	date,
+	end_date: end_date ?? '',
+	key: ++lastKey,
+})
+const addRow = () => rows.value.push(toRow({ title: '', date: '', end_date: null }))
 
 const rows = ref(props.month.holidays.map(toRow))
+const toDay = (date: string) => ({ date, key: ++lastKey })
+const parentsDays = ref(props.month.parents_days.map(toDay))
 const error = ref('')
 if (!rows.value.length) addRow()
 
-watch(rows, () => (error.value = ''), { deep: true })
+watch([rows, parentsDays], () => (error.value = ''), { deep: true })
 
-const saveCall = useCall<null, { cohort: string; month: string; holidays: HolidayInput[] }>({
+const saveCall = useCall<
+	null,
+	{ cohort: string; month: string; holidays: HolidayInput[]; parents_days: string[] }
+>({
 	url: '/api/v2/method/cs17_portal.timetable.save_holidays',
 	method: 'POST',
 	immediate: false,
@@ -86,18 +145,31 @@ const saveCall = useCall<null, { cohort: string; month: string; holidays: Holida
 async function handleSave() {
 	// A row left blank is not a holiday.
 	const holidays = rows.value
-		.map(({ title, date }) => ({ title: title.trim(), date: date ?? '' }))
-		.filter(({ title, date }) => title || date)
+		.map(({ title, date, end_date }) => ({
+			title: title.trim(),
+			date: date ?? '',
+			end_date: end_date || null,
+		}))
+		.filter(({ title, date, end_date }) => title || date || end_date)
 	if (holidays.some(({ title, date }) => !title || !date)) {
 		error.value = 'Every holiday needs a name and a date.'
 		return
 	}
-	await trySubmit(saveCall, { cohort: props.cohort, month: props.month.date, holidays })
-	if (saveCall.error) {
-		error.value = frappeErrorMessage(saveCall.error, 'Could not save the holidays.')
+	if (holidays.some(({ date, end_date }) => end_date && end_date < date)) {
+		error.value = 'A holiday cannot end before it starts.'
 		return
 	}
-	toast.success('Holidays saved')
+	await trySubmit(saveCall, {
+		cohort: props.cohort,
+		month: props.month.date,
+		holidays,
+		parents_days: parentsDays.value.map(({ date }) => date).filter(Boolean),
+	})
+	if (saveCall.error) {
+		error.value = frappeErrorMessage(saveCall.error, 'Could not save the changes.')
+		return
+	}
+	toast.success('Saved')
 	emit('saved')
 	open.value = false
 }

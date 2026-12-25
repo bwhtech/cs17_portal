@@ -33,7 +33,7 @@ class TestTimetable(IntegrationTestCase):
 		frappe.db.delete("CS17 Exam", {"cohort": self.cohort})
 		for name in frappe.get_all("CS17 Timetable", {"cohort": self.cohort}, pluck="name"):
 			frappe.delete_doc("CS17 Timetable", name, force=True)
-		for doctype in ("CS17 Break Month", "CS17 Timetable Topic", "CS17 Holiday"):
+		for doctype in ("CS17 Break Month", "CS17 Timetable Topic", "CS17 Holiday", "CS17 Parents Day"):
 			frappe.db.delete(doctype, {"parent": self.cohort, "parenttype": "CS17 Cohort"})
 		# Q1 is January to March 2026.
 		frappe.db.set_value("CS17 Cohort", self.cohort, "start_date", "2026-01-12")
@@ -474,6 +474,53 @@ class TestTimetable(IntegrationTestCase):
 		timetable.save_breaks(self.cohort, ["2026-02-01"])
 		with self.assertRaisesRegex(frappe.ValidationError, "February 2026 is a break month"):
 			self.save_exam(exam, {"subject": "PY703", "date": "2026-02-17"})
+
+	def test_a_holiday_can_be_longer_than_a_day(self):
+		def shown() -> list[list[tuple]]:
+			months = self.read()["months"]
+			return [[(row["date"], row["end_date"]) for row in month["holidays"]] for month in months]
+
+		def save(month: str, date: str, end_date: str) -> None:
+			holiday = {"date": date, "end_date": end_date, "title": "Break"}
+			timetable.save_holidays(self.cohort, month, [holiday])
+
+		save("2026-01-01", "2026-01-14", "2026-01-17")
+		save("2026-02-01", "2026-02-27", "2026-03-02")
+		january, across = ("2026-01-14", "2026-01-17"), ("2026-02-27", "2026-03-02")
+		self.assertEqual(shown(), [[january], [across], [across]])
+
+		# Editing the later month changes the one row, it does not add a second.
+		save("2026-03-01", "2026-02-27", "2026-03-04")
+		across = ("2026-02-27", "2026-03-04")
+		self.assertEqual(shown(), [[january], [across], [across]])
+		timetable.save_holidays(self.cohort, "2026-03-01", [])
+		self.assertEqual(shown(), [[january], [], []])
+
+		save("2026-01-01", "2026-01-14", "2026-01-14")
+		self.assertEqual(shown()[0], [("2026-01-14", None)])
+		with self.assertRaisesRegex(frappe.ValidationError, "cannot end before it starts"):
+			save("2026-01-01", "2026-01-14", "2026-01-12")
+		with self.assertRaisesRegex(frappe.ValidationError, "must be in March 2026"):
+			save("2026-03-01", "2026-02-10", "2026-02-12")
+
+	def test_parents_days_are_set_a_month_at_a_time(self):
+		timetable.save_holidays(self.cohort, "2026-03-01", [], ["2026-03-14"])
+		timetable.save_holidays(self.cohort, "2026-01-01", [], ["2026-01-24", "2026-01-10", "2026-01-24"])
+
+		frappe.set_user(self.student_user)
+		months = timetable.get_my_timetable("Q1")["months"]
+		self.assertEqual(
+			[month["parents_days"] for month in months], [["2026-01-10", "2026-01-24"], [], ["2026-03-14"]]
+		)
+
+		frappe.set_user(self.faculty_user)
+		for wrong in ("2026-02-01", ""):
+			with self.assertRaisesRegex(frappe.ValidationError, "must be in January 2026"):
+				timetable.save_holidays(self.cohort, "2026-01-01", [], ["2026-01-10", wrong])
+		timetable.save_holidays(self.cohort, "2026-03-01", [])
+		timetable.save_holidays(self.cohort, "2026-01-01", [], [])
+		months = self.read()["months"]
+		self.assertEqual([month["parents_days"] for month in months], [[], [], ["2026-03-14"]])
 
 	def test_holidays_are_set_a_month_at_a_time(self):
 		republic_day = {"date": "2026-01-26", "title": "Republic Day"}

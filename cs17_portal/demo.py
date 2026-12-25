@@ -218,7 +218,11 @@ def timetable(cohort: str, english_teacher: str, frontend_teacher: str) -> None:
 	for month, topics in zip(cohort_doc.quarter_months(quarter), plan, strict=True):
 		cohort_doc.replace_topics(month, topics)
 	for month in cohort_doc.quarter_months(quarter):
-		cohort_doc.replace_holidays(month, [{"date": add_days(month, 14), "title": "Festival holiday"}])
+		cohort_doc.replace_holidays(
+			month,
+			[{"date": add_days(month, 14), "end_date": add_days(month, 16), "title": "Festival holiday"}],
+		)
+		cohort_doc.replace_parents_days(month, {add_days(month, 20)})
 	cohort_doc.save(ignore_permissions=True)
 	frappe.get_doc(
 		{
