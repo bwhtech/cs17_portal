@@ -52,6 +52,11 @@ test.describe("Timetable", () => {
 		})) {
 			await deleteDoc(request, "CS17 Timetable", name);
 		}
+		for (const { name } of await getList<{ name: string }>(request, "CS17 Exam", {
+			filters: { cohort: cohort.name, exam_name: "Q1" },
+		})) {
+			await deleteDoc(request, "CS17 Exam", name);
+		}
 		await cleanupTestResult(request, result);
 		await deleteTestProfile(request, student.profileName);
 		await deleteTestUser(request, student.email);
@@ -129,6 +134,7 @@ test.describe("Timetable", () => {
 			await expect(page.getByText("No exams this month")).toBeVisible();
 			await page.getByRole("button", { name: "Edit exams" }).click();
 			const dialog = page.getByRole("dialog", { name: "Exams in March 2026" });
+			await choose(page, "Exam", result.examName);
 			await dialog.getByLabel("Subject 1", { exact: true }).click();
 			await page.getByRole("option", { name: result.subjectName }).click();
 			await dialog.getByPlaceholder("Date").fill("17 Mar 2026");
@@ -138,6 +144,25 @@ test.describe("Timetable", () => {
 			const exam = page.getByRole("listitem").filter({ hasText: result.subjectName });
 			await expect(exam).toContainText("17");
 			await expect(exam).toContainText(result.examName);
+		});
+
+		await test.step("create the exam of a quarter without one", async () => {
+			await page.getByRole("radio", { name: "January" }).click();
+			await page.getByRole("button", { name: "Edit exams" }).click();
+			const dialog = page.getByRole("dialog", { name: "Exams in January 2026" });
+			await expect(dialog.getByRole("combobox", { name: "Exam" })).toContainText("Q1 (new)");
+			await dialog.getByRole("button", { name: "Save" }).click();
+			await expect(dialog.getByText("Add at least one subject.")).toBeVisible();
+			await dialog.getByLabel("Subject 1", { exact: true }).click();
+			await page.getByRole("option", { name: result.subjectName }).click();
+			await dialog.getByPlaceholder("Date").fill("20 Jan 2026");
+			await dialog.getByPlaceholder("Date").press("Enter");
+			await dialog.getByRole("button", { name: "Save" }).click();
+			await expect(dialog).toBeHidden();
+			const exam = page.getByRole("listitem").filter({ hasText: result.subjectName });
+			await expect(exam).toContainText("Q1");
+			await expect(exam).toContainText("20");
+			await page.getByRole("radio", { name: "March" }).click();
 		});
 
 		await test.step("add a holiday", async () => {

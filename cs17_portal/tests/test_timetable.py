@@ -382,6 +382,34 @@ class TestTimetable(IntegrationTestCase):
 		self.save_exam(exam, {"subject": "MATH703", "date": "2026-01-20"}, month="2026-01-01")
 		self.assertEqual(self.exam_days("Quarter exam"), [["2026-01-20"], ["2026-02-16"], []])
 
+	def test_faculty_create_the_exam_of_a_quarter(self):
+		english = {"subject": "ENG703", "date": "2026-02-16"}
+		self.make_exam({"subject": "ENG703"}, {"subject": "PY703"}, exam_name="Older exam")
+		create = lambda *subjects, quarter="Q1", month="2026-02-01": exam_dates.create_exam(  # noqa: E731
+			self.cohort, quarter, month, list(subjects)
+		)
+		for user in (self.student_user, self.other_faculty_user):
+			frappe.set_user(user)
+			with self.assertRaises(frappe.PermissionError):
+				create(english)
+
+		frappe.set_user(self.faculty_user)
+		with self.assertRaisesRegex(frappe.ValidationError, "At least one subject"):
+			create()
+		with self.assertRaisesRegex(frappe.ValidationError, "must be in March 2026"):
+			create(english, month="2026-03-01")
+		with self.assertRaisesRegex(frappe.ValidationError, "February 2026 is not in Q2"):
+			create(english, quarter="Q2")
+
+		create(english)
+		self.assertEqual(self.exam_days("Q1"), [[], ["2026-02-16"], []])
+		exam = next(row for row in exam_dates.get_exams(self.cohort)["exams"] if row["title"] == "Q1")
+		doc = frappe.get_doc("CS17 Exam", exam["name"])
+		self.assertTrue(doc.grading_scale)
+		self.assertEqual(doc.quarter, frappe.db.exists("CS17 Quarter", "Q1"))
+		with self.assertRaisesRegex(frappe.ValidationError, "Q1 already has an exam"):
+			create({"subject": "PY703", "date": "2026-02-17"})
+
 	def test_exam_changes_are_checked(self):
 		exam = self.make_exam({"subject": "PY703"}, exam_name="Quarter exam")
 		python = {"subject": "PY703", "date": "2026-02-16"}

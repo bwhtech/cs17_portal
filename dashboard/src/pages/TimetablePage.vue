@@ -155,6 +155,7 @@
 			:key="`exams-${opened}`"
 			v-model:open="examsOpen"
 			:cohort="cohort"
+			:quarter="quarter"
 			:month="month"
 			@saved="timetableCall.reload()"
 		/>

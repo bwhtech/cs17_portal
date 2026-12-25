@@ -7,10 +7,7 @@
 			@retry="examsCall.reload()"
 		/>
 		<Skeleton v-else-if="!examsCall.data" class="h-40 rounded-4" />
-		<p v-else-if="!exam" class="text-p-base text-ink-gray-6">
-			This cohort has no written exams yet. They are created in Desk.
-		</p>
-		<div v-else class="space-y-4">
+		<div v-else-if="exam" class="space-y-4">
 			<Select
 				v-if="exams.length > 1"
 				label="Exam"
@@ -60,7 +57,7 @@
 					variant="solid"
 					theme="gray"
 					label="Save"
-					:loading="saveCall.loading"
+					:loading="saveCall.loading || createCall.loading"
 					@click="handleSave"
 				/>
 			</div>
@@ -86,8 +83,10 @@ interface ExamSubject {
 }
 
 interface WrittenExam {
+	/** `NEW` for the exam that saving creates. */
 	name: string
 	title: string
+	quarter: string | null
 	start_date: string | null
 	modified: string
 	subjects: ExamSubject[]
@@ -99,7 +98,7 @@ interface ExamChoices {
 }
 
 /** Sets the exam dates of one month. Mounted once per opening, so it starts from the exam of `month`. */
-const props = defineProps<{ cohort: string; month: TimetableMonth }>()
+const props = defineProps<{ cohort: string; quarter: string; month: TimetableMonth }>()
 
 const open = defineModel<boolean>('open', { required: true })
 
@@ -110,7 +109,27 @@ const examsCall = useCall<ExamChoices, { cohort: string }>({
 	params: () => ({ cohort: props.cohort }),
 })
 const failed = useLoadFailed(examsCall)
-const exams = computed(() => examsCall.data?.exams ?? [])
+
+const NEW = 'new'
+const inOrder = (list: WrittenExam[]) =>
+	[...list].sort((a, b) => (a.quarter || a.title).localeCompare(b.quarter || b.title))
+/** An exam made in Desk may have the quarter only in its name. */
+const isOfQuarter = ({ quarter, title }: WrittenExam) => [quarter, title].includes(props.quarter)
+
+/** In the order of the quarters, with one to create when this quarter has no exam yet. */
+const exams = computed<WrittenExam[]>(() => {
+	const saved = examsCall.data?.exams ?? []
+	if (!examsCall.data || saved.some(isOfQuarter)) return inOrder(saved)
+	const created = {
+		name: NEW,
+		title: `${props.quarter} (new)`,
+		quarter: props.quarter,
+		start_date: null,
+		modified: '',
+		subjects: [],
+	}
+	return inOrder([created, ...saved])
+})
 
 let lastKey = 0
 const toRow = (row: ExamSubject) => ({ ...row, key: ++lastKey })
@@ -168,7 +187,10 @@ function subjectOptions(own: string) {
 // Not `onSuccess`: that runs before `data` holds the exams.
 watch(
 	() => examsCall.data,
-	(data) => data && pickExam((data.exams.find(isInMonth) ?? data.exams[0])?.name ?? ''),
+	(data) => {
+		const first = exams.value.find(isInMonth) ?? exams.value.find(isOfQuarter)
+		if (data && first) pickExam(first.name)
+	},
 	{ immediate: true },
 )
 
@@ -177,6 +199,15 @@ const saveCall = useCall<
 	{ cohort: string; exam: string; month: string; modified: string; subjects: ExamSubject[] }
 >({
 	url: '/api/v2/method/cs17_portal.exam_dates.save_exam',
+	method: 'POST',
+	immediate: false,
+})
+
+const createCall = useCall<
+	null,
+	{ cohort: string; quarter: string; month: string; subjects: ExamSubject[] }
+>({
+	url: '/api/v2/method/cs17_portal.exam_dates.create_exam',
 	method: 'POST',
 	immediate: false,
 })
@@ -191,15 +222,19 @@ async function handleSave() {
 		error.value = 'Choose a date for every subject.'
 		return
 	}
-	await trySubmit(saveCall, {
-		cohort: props.cohort,
-		exam: exam.value.name,
-		month: props.month.date,
-		modified: exam.value.modified,
-		subjects,
-	})
-	if (saveCall.error) {
-		error.value = frappeErrorMessage(saveCall.error, 'Could not save the exam dates.')
+	const { cohort, quarter } = props
+	const month = props.month.date
+	const { name, modified } = exam.value
+	const isNew = name === NEW
+	if (isNew && !subjects.length) {
+		error.value = 'Add at least one subject.'
+		return
+	}
+	if (isNew) await trySubmit(createCall, { cohort, quarter, month, subjects })
+	else await trySubmit(saveCall, { cohort, exam: name, month, modified, subjects })
+	const failure = isNew ? createCall.error : saveCall.error
+	if (failure) {
+		error.value = frappeErrorMessage(failure, 'Could not save the exam dates.')
 		return
 	}
 	toast.success('Exam dates saved')
