@@ -23,7 +23,7 @@
 			class="flex flex-1 flex-col items-center justify-center gap-2 pb-4 text-center text-ink-gray-6"
 		>
 			<span :class="icon" class="size-5" aria-hidden="true" />
-			<p class="text-p-sm">{{ emptyText }}</p>
+			<p class="whitespace-pre-line text-p-sm">{{ emptyText }}</p>
 		</div>
 	</section>
 </template>

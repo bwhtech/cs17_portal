@@ -40,6 +40,8 @@ export interface Holiday {
 	name: string
 	title: string
 	date: string
+	/** Null when it is one day. */
+	end_date: string | null
 }
 
 export interface TimetableMonth {
@@ -48,6 +50,8 @@ export interface TimetableMonth {
 	topics: SubjectTopics[]
 	exams: ExamDate[]
 	holidays: Holiday[]
+	/** The date of each Parents' Day. */
+	parents_days: string[]
 }
 
 /** One quarter of one cohort. */

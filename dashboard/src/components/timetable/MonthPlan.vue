@@ -17,7 +17,7 @@
 				@click="emit('editBreaks')"
 			/>
 		</div>
-		<div class="grid gap-4 md:grid-cols-3">
+		<div class="grid gap-4 lg:grid-cols-3">
 			<MonthTopics
 				:timetable="timetable"
 				:month="month"
