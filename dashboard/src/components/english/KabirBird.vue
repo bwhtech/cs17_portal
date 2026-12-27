@@ -1,92 +1,273 @@
 <template>
-	<svg viewBox="0 0 220 204" aria-hidden="true" fill="none">
-		<defs>
-			<linearGradient :id="plumage" x1=".35" y1="0" x2=".6" y2="1">
-				<stop stop-color="#ffb553" />
-				<stop offset=".6" stop-color="#ed7337" />
-				<stop offset="1" stop-color="#ba452d" />
-			</linearGradient>
-		</defs>
-		<path d="M37 99C29 -14 191 -14 183 99" stroke="#222640" stroke-width="14" />
-		<path d="M34 88C33 -10 187 -10 186 88" stroke="#619cff" stroke-width="5" />
-		<rect x="14" y="75" width="192" height="46" rx="22" fill="#222640" />
-		<path d="M73 166l1 21q1 10 10 5l15-14m48-12-1 21q-1 10-10 5l-15-14" fill="#f69726" />
-		<path
-			d="M110 33Q84 33 51 18Q41 13 44 26L52 58C20 89 36 183 110 183S200 89 168 58L176 26Q179 13 169 18Q136 33 110 33"
-			:fill="`url(#${plumage})`"
-		/>
-		<ellipse cx="110" cy="139" rx="50" ry="38" fill="#ffda91" />
-		<path
-			d="M88 139l6 8 6-8m20 0 6 8 6-8m-28 15 6 8 6-8"
-			stroke="#f4aa55"
-			stroke-width="5"
-			stroke-linecap="round"
-			stroke-linejoin="round"
-		/>
-		<g
-			v-for="side in [1, -1]"
-			:key="side"
-			:transform="side === 1 ? undefined : 'translate(220 0) scale(-1 1)'"
-		>
-			<path d="M43 101Q21 129 40 163Q44 170 52 165Q72 153 70 119" fill="#a63b30" />
-			<path d="M43 101Q28 127 43 152Q66 143 70 119" fill="#cf5029" />
-			<path d="M53 30Q54 59 81 53Z" fill="#d9642f" />
-			<circle cx="81" cy="88" r="39" fill="#fff5da" />
-			<ellipse cx="68" cy="107" rx="9" ry="5" fill="#ffac83" />
-			<path
-				v-if="asleep"
-				d="M70 88q11 11 22 0"
-				stroke="#272448"
-				stroke-width="5"
-				stroke-linecap="round"
-			/>
-			<g v-else class="eye" fill="#272448">
-				<ellipse cx="81" cy="87" rx="10" ry="12" />
-				<circle :cx="81 + side * 3" cy="83" r="3" fill="white" />
+	<svg viewBox="0 0 220 204" aria-hidden="true" fill="none" :data-mood="mood">
+		<ellipse v-if="shadow" cx="110" cy="188" rx="67" ry="8" fill="#120f08" opacity=".085" />
+		<path d="M57 181C61 168 86 166 93 183Q95 188 86 188H64Q54 188 57 181" fill="#efa026" />
+		<g class="posture">
+			<g class="breath">
+				<g ref="body" class="body">
+					<path d="M40 118Q23 143 38 161Q44 168 58 154Z" fill="#df6128" />
+					<path d="M37 73C42 -8 174 -4 179 82" stroke="#5267ff" stroke-width="12" />
+					<rect x="24" y="65" width="30" height="50" rx="15" fill="#3043b9" />
+					<path
+						d="M42 61L39 30Q38 20 48 24L76 35Q102 27 131 34L166 19Q176 15 174 28L170 58C194 97 195 151 162 175C140 191 76 189 55 169Q32 148 39 111Q30 83 42 61"
+						fill="#ff9539"
+					/>
+					<rect x="150" y="58" width="40" height="62" rx="20" fill="#3043b9" />
+					<rect x="161" y="63" width="35" height="52" rx="17" fill="#5267ff" />
+					<g transform="rotate(5 90 84)">
+						<path
+							d="M89 62C70 41 41 55 41 82C41 109 67 120 89 104C112 124 144 110 144 82C144 52 110 41 89 62"
+							fill="#fff1d2"
+						/>
+						<g transform="translate(89 95) scale(-1 1)">
+							<g fill="none" stroke="#201922" stroke-width="6" stroke-linecap="round">
+								<path class="rest" d="M-34 -14q9 10 18 0M14 -14q7 9 14 0" />
+								<g class="blink">
+									<g class="awake" fill="#201922" stroke="none">
+										<ellipse cx="-25" cy="-15" rx="8" ry="10" />
+										<ellipse cx="21" cy="-15" rx="7" ry="9" />
+									</g>
+									<path class="joy" d="M-34 -12q8 -20 18 -3M14 -14q6 -17 14 1" />
+								</g>
+							</g>
+							<g class="mouth">
+								<path d="M-16 5H13Q9 23 -2 23Q-13 23 -16 5" fill="#32162a" />
+								<path d="M-10 19Q-4 14 6 19Q-2 27 -10 19" fill="#ff7592" />
+							</g>
+							<path d="M-16 5Q-3 -12 13 5Q0 9 -16 5" fill="#ffb521" />
+							<path
+								class="grin"
+								d="M-17 4Q-9 10 12 5"
+								stroke="#201922"
+								stroke-width="4"
+								stroke-linecap="round"
+							/>
+							<g class="smile">
+								<path d="M-16 4Q-2 17 12 4" fill="#ffb521" />
+								<path
+									d="M-16 4Q-2 17 12 4"
+									stroke="#201922"
+									stroke-width="4.5"
+									stroke-linecap="round"
+								/>
+							</g>
+						</g>
+					</g>
+					<g ref="wing" class="wing">
+						<path
+							d="M134 121C153 110 175 122 182 144L189 163C193 175 152 173 134 153Q119 135 134 121"
+							fill="#df6128"
+						/>
+					</g>
+				</g>
 			</g>
-			<rect x="26" y="67" width="24" height="61" rx="12" fill="#212546" />
-			<rect x="15" y="75" width="23" height="45" rx="11" fill="#3876df" />
-			<path d="M22 87v12" stroke="#a2d8ff" stroke-width="4" stroke-linecap="round" />
 		</g>
-		<path d="M96 104Q110 135 124 104" fill="#ed8024" class="bill" />
-		<path d="M97 104Q110 135 123 104" fill="#713039" class="mouth" />
-		<path d="M95 103Q110 82 125 103Q126 108 110 112Q94 108 95 103" fill="#ffb322" />
-		<path d="M193 106Q193 140 156 140" stroke="#252947" stroke-width="5" />
-		<rect x="139" y="133" width="23" height="14" rx="7" fill="#272448" />
+		<path
+			d="M99 183C103 168 130 167 137 182Q141 190 131 190H107Q97 190 99 183"
+			fill="#ffbf35"
+		/>
 	</svg>
 </template>
 <script setup lang="ts">
-import { useId } from 'vue'
-defineProps<{ asleep?: boolean }>()
-const plumage = `kabir-${useId()}`
+import { nextTick, ref, watch } from 'vue'
+import type { Mood } from './characters'
+
+const props = withDefaults(
+	defineProps<{
+		mood?: Mood
+		shadow?: boolean
+	}>(),
+	{ mood: 'happy' },
+)
+
+const body = ref<SVGGElement>()
+const wing = ref<SVGGElement>()
+
+// Let a gesture interrupted mid-stroke settle before the next keyframes start.
+watch(
+	() => props.mood,
+	async () => {
+		const parts = [body.value, wing.value]
+		for (const part of parts) {
+			if (part) part.style.transform = getComputedStyle(part).transform
+		}
+		await nextTick()
+		body.value?.getBoundingClientRect()
+		for (const part of parts) {
+			if (part) part.style.removeProperty('transform')
+		}
+	},
+)
 </script>
 <style scoped>
-.bill {
-	transform-origin: 110px 104px;
-	transform: scaleY(calc(1 + var(--open, 0px) / 15px));
+.posture,
+.breath,
+.body {
+	transform-origin: 110px 183px;
+}
+.wing {
+	transform-origin: 147px 137px;
+}
+.blink {
+	transform-origin: 0 -15px;
 }
 .mouth {
-	transform-origin: 110px 104px;
-	transform: scaleY(var(--voice, 0));
+	transform-origin: 0 5px;
+	transform: scaleY(0);
 }
-.eye {
-	transform-box: fill-box;
-	transform-origin: center;
+.rest,
+.joy,
+.grin {
+	opacity: 0;
 }
+[data-mood='asleep'] .posture {
+	transform: rotate(-3deg) scaleY(0.95);
+}
+[data-mood='asleep'] .rest,
+[data-mood='happy'] .joy,
+[data-mood='happy'] .grin,
+[data-mood='asleep'] .grin {
+	opacity: 1;
+}
+[data-mood='asleep'] .awake,
+[data-mood='happy'] .awake,
+[data-mood='happy'] .smile,
+[data-mood='asleep'] .smile {
+	opacity: 0;
+}
+[data-mood='happy'] .mouth {
+	transform: scaleY(1);
+}
+[data-mood='talking'] .mouth {
+	transform: scaleY(0.65);
+}
+
 @media (prefers-reduced-motion: no-preference) {
-	.eye {
-		animation: blink 5s infinite;
+	.posture,
+	.body,
+	.wing {
+		transition: transform 240ms cubic-bezier(0.23, 1, 0.32, 1);
+	}
+	.breath {
+		animation: breathe 4.1s ease-in-out infinite;
+	}
+	.rest,
+	.joy,
+	.awake,
+	.smile,
+	.grin {
+		transition: opacity 160ms ease;
+	}
+	.mouth {
+		transition: transform 180ms ease;
+	}
+	[data-mood='talking'] .mouth {
+		transform: scaleY(clamp(0, var(--voice, 0), 1));
+		transition-duration: 55ms;
+		transition-timing-function: linear;
+	}
+	.blink {
+		animation: blink 8.6s linear infinite;
+	}
+	[data-mood='listening'] .body {
+		animation: attend 10s ease-in-out 260ms infinite;
+	}
+	[data-mood='talking'] .body {
+		animation: nod 3.8s ease-in-out 260ms infinite;
+	}
+	[data-mood='talking'] .wing {
+		animation: gesture 6.6s ease-in-out 260ms infinite;
+	}
+	[data-mood='happy'] .wing {
+		animation: wave 1.45s ease-in-out 260ms;
+	}
+}
+@keyframes breathe {
+	0%,
+	100% {
+		transform: scaleY(1);
+	}
+	46% {
+		transform: scaleY(1.015);
 	}
 }
 @keyframes blink {
 	0%,
-	92%,
-	98%,
+	28%,
+	31%,
+	78%,
+	81%,
 	100% {
 		transform: scaleY(1);
 	}
-	95% {
-		transform: scaleY(0.08);
+	29.4%,
+	79.4% {
+		transform: scaleY(0.12);
+	}
+}
+@keyframes attend {
+	0%,
+	12%,
+	39%,
+	100% {
+		transform: rotate(0);
+	}
+	21%,
+	29% {
+		transform: rotate(2.6deg);
+	}
+}
+@keyframes nod {
+	0%,
+	28%,
+	56%,
+	88%,
+	100% {
+		transform: rotate(0);
+	}
+	12% {
+		transform: rotate(-1.6deg) scaleY(0.978);
+	}
+	44% {
+		transform: rotate(1deg) scaleY(0.99);
+	}
+	69% {
+		transform: rotate(-1.2deg) scaleY(0.982);
+	}
+	77% {
+		transform: rotate(-0.5deg) scaleY(0.995);
+	}
+}
+@keyframes gesture {
+	0%,
+	13%,
+	39%,
+	100% {
+		transform: rotate(0);
+	}
+	23% {
+		transform: translateX(6px) rotate(-32deg);
+	}
+	28% {
+		transform: translateX(4px) rotate(-24deg);
+	}
+	31% {
+		transform: translateX(5px) rotate(-27deg);
+	}
+}
+@keyframes wave {
+	0%,
+	100% {
+		transform: rotate(0);
+	}
+	33% {
+		transform: translateX(15px) rotate(-78deg);
+	}
+	50% {
+		transform: translateX(11px) rotate(-51deg);
+	}
+	67% {
+		transform: translateX(15px) rotate(-73deg);
 	}
 }
 </style>

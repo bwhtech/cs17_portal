@@ -18,7 +18,7 @@
 			</g>
 		</svg>
 		<div ref="bird" class="bird relative mx-auto h-full">
-			<component :is="tutor.avatar" :asleep="asleep" class="size-full" />
+			<component :is="tutor.avatar" :mood="mood" class="size-full" />
 			<svg class="absolute inset-0 size-full overflow-visible" viewBox="0 0 220 204">
 				<path d="M5 19q1 14 12 15Q6 35 5 49Q4 35-7 34Q4 33 5 19" fill="#ffb332" />
 				<path
@@ -37,12 +37,12 @@
 import { computed, shallowRef, useTemplateRef } from 'vue'
 import { useAnimationFrame } from '@/composables/useAnimationFrame'
 import type { VoiceLevels } from '@/composables/useEnglishCall'
-import { CHARACTERS, type CharacterName } from './characters'
+import { CHARACTERS, type CharacterName, type Mood } from './characters'
 
 const props = defineProps<{
 	character: CharacterName
 	levels: () => VoiceLevels
-	asleep: boolean
+	mood: Mood
 }>()
 const tutor = computed(() => CHARACTERS[props.character])
 const bird = useTemplateRef('bird')
@@ -60,7 +60,6 @@ useAnimationFrame((time) => {
 	me += (volume.me - me) * 0.24
 	const t = time / 1000
 	const style = bird.value.style
-	style.setProperty('--open', voice * 10 + 'px')
 	style.setProperty('--voice', String(voice * 1.35))
 	style.transform = `translateY(${Math.sin(t * 2) * 4 - voice * 6}px) rotate(${Math.sin(t) * 2 + me * 9 - voice * 4}deg)`
 	curves.value = waves(t, Math.max(voice, me))

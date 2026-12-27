@@ -22,7 +22,7 @@
 				v-if="english.state === 'open'"
 				class="grid grid-cols-[64px_1fr] items-center gap-4 sm:grid-cols-[112px_1fr_auto] sm:gap-x-6 sm:gap-y-1"
 			>
-				<component :is="tutor.avatar" class="w-full sm:row-span-2" />
+				<component :is="tutor.avatar" mood="happy" shadow class="w-full sm:row-span-2" />
 				<div>
 					<h3 class="text-lg-semibold text-ink-gray-9">
 						Talk with {{ scenario.character }}

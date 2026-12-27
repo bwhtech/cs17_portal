@@ -3,6 +3,7 @@ import KabirBird from './KabirBird.vue'
 import MayaBird from './MayaBird.vue'
 
 export type CharacterName = 'Maya' | 'Kabir'
+export type Mood = 'asleep' | 'listening' | 'talking' | 'happy'
 
 interface Character {
 	avatar: Component

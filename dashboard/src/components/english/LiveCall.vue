@@ -49,11 +49,7 @@
 					<div
 						class="dialogue my-auto flex w-full shrink-0 flex-col items-center gap-4 py-4 sm:gap-6"
 					>
-						<TutorStage
-							:character="scenario.character"
-							:levels="levels"
-							:asleep="status === 'connecting'"
-						/>
+						<TutorStage :character="scenario.character" :levels="levels" :mood="mood" />
 
 						<div class="w-full max-w-3xl space-y-3 px-5 text-center sm:space-y-5">
 							<p
@@ -146,7 +142,7 @@ import { clock, type EnglishScenario } from './english'
 import SpokenCaption from './SpokenCaption.vue'
 import SpokenLines from './SpokenLines.vue'
 import TutorStage from './TutorStage.vue'
-import { CHARACTERS } from './characters'
+import { CHARACTERS, type Mood } from './characters'
 
 const props = defineProps<{
 	status: 'idle' | 'connecting' | 'live'
@@ -165,6 +161,12 @@ const showStory = ref(true)
 const showTranscript = ref(false)
 
 const color = computed(() => CHARACTERS[props.scenario.character].color)
+
+/** Follows the turns, not the loudness, so that the face stays calm inside a sentence. */
+const mood = computed<Mood>(() => {
+	if (props.status === 'connecting') return 'asleep'
+	return props.tutorIsSpeaking ? 'talking' : 'listening'
+})
 
 const turn = computed(() => {
 	if (!tutorLine.value)
