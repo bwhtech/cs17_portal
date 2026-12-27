@@ -3,7 +3,7 @@
 		<FormLabel label="Voice note" />
 		<div class="mt-auto flex items-center gap-3">
 			<template v-if="isRecording">
-				<Button label="Stop" icon-left="lucide-square" @click="recorder?.stop()" />
+				<Button label="Stop" icon-left="lucide-square" @click="stop" />
 				<span
 					role="timer"
 					aria-label="Recording time"
@@ -38,8 +38,8 @@
 </template>
 
 <script setup lang="ts">
-import { onBeforeUnmount, onDeactivated, ref } from 'vue'
 import { Button, FormLabel } from 'frappe-ui'
+import { useRecorder } from '@/composables/useRecorder'
 
 const MAX_SECONDS = 5 * 60
 
@@ -47,58 +47,17 @@ defineProps<{ error?: string; description?: string }>()
 
 const voiceNote = defineModel<string | null>({ required: true })
 
-const isRecording = ref(false)
-const seconds = ref(0)
-const microphoneError = ref('')
-let recorder: MediaRecorder | undefined
-let timer: ReturnType<typeof setInterval> | undefined
-
-async function start() {
-	microphoneError.value = ''
-	let stream: MediaStream
-	try {
-		stream = await navigator.mediaDevices.getUserMedia({ audio: true })
-	} catch {
-		microphoneError.value = 'Allow microphone access to record a voice note.'
-		return
-	}
-	const chunks: Blob[] = []
-	const mediaRecorder = new MediaRecorder(stream, { audioBitsPerSecond: 32000 })
-	mediaRecorder.ondataavailable = (event) => chunks.push(event.data)
-	mediaRecorder.onstop = () => {
-		release()
-		isRecording.value = false
-		const reader = new FileReader()
-		reader.onload = () => (voiceNote.value = reader.result as string)
-		reader.readAsDataURL(new Blob(chunks, { type: mediaRecorder.mimeType }))
-	}
-	recorder = mediaRecorder
-	mediaRecorder.start()
-	isRecording.value = true
-	seconds.value = 0
-	timer = setInterval(() => {
-		seconds.value += 1
-		if (seconds.value >= MAX_SECONDS) mediaRecorder.stop()
-	}, 1000)
-}
-
-function release() {
-	clearInterval(timer)
-	recorder?.stream.getTracks().forEach((track) => track.stop())
-}
+const {
+	isRecording,
+	seconds,
+	error: microphoneError,
+	start,
+	stop,
+} = useRecorder(MAX_SECONDS, (recording) => (voiceNote.value = recording))
 
 function clock(total: number): string {
 	return `${Math.floor(total / 60)}:${String(total % 60).padStart(2, '0')}`
 }
 
 defineExpose({ isRecording })
-
-onDeactivated(() => {
-	if (isRecording.value) recorder?.stop()
-})
-
-onBeforeUnmount(() => {
-	if (recorder) recorder.onstop = null
-	release()
-})
 </script>

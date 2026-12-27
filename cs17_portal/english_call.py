@@ -1,0 +1,325 @@
+"""The daily English call: what a student can start, and what they and their faculty see afterwards."""
+
+import frappe
+import requests
+from frappe import _
+from frappe.utils import format_time, now_datetime, nowdate, to_timedelta
+
+from cs17_portal.api import get_current_faculty, require_current_student
+from cs17_portal.english_stories import CALL, SCENARIO, get_todays_scenario
+from cs17_portal.english_tutor import CHARACTERS, DEFAULT_LEVEL, FIRST_WARM_UP, LEVELS
+from cs17_portal.guardian import require_faculty_for_student
+
+MAX_TRIES_A_DAY = 3
+# A shorter call, such as one with a broken microphone, does not use up the day's call. Nor does a dropped one.
+SHORTEST_CALL_SECONDS = 30
+# The tutor needs this long to teach two new phrases and say goodbye.
+WRAP_UP_SECONDS = 75
+CALLS_TO_REMEMBER = 3
+
+
+@frappe.whitelist(methods=["GET"])
+def get_my_english() -> dict:
+	student = require_current_student()
+	settings = frappe.get_cached_doc("CS17 English Settings")
+	scenario = get_todays_scenario()
+	return {
+		"state": call_state(student, settings, scenario),
+		"opens_at": format_time(settings.opens_at, "h:mm a"),
+		"closes_at": format_time(settings.closes_at, "h:mm a"),
+		"max_minutes": settings.max_minutes,
+		"scenario": scenario
+		and {
+			"name": scenario.name,
+			"title": scenario.title,
+			"character": scenario.character,
+			"story": scenario.story,
+			"has_audio": bool(scenario.story_audio),
+		},
+		"calls": list_calls(student),
+		"progress": get_progress(student),
+	}
+
+
+@frappe.whitelist(methods=["POST"])
+def start_call() -> dict:
+	student = require_current_student()
+	# Two tabs starting at once must not both pass the check below.
+	profile = frappe.db.get_value(
+		"CS17 Profile", student, ["first_name", "english_level"], as_dict=True, for_update=True
+	)
+	settings = frappe.get_cached_doc("CS17 English Settings")
+	scenario = get_todays_scenario()
+	if call_state(student, settings, scenario) != "open":
+		frappe.throw(_("You cannot start a call right now."))
+
+	level = profile.english_level or DEFAULT_LEVEL
+	tutor = CHARACTERS[scenario.character]
+	recent_calls = get_recent_calls(student)
+	warm_up, second_warm_up = get_warm_up(recent_calls)
+	try:
+		conversation = settings.elevenlabs().start_conversation(settings.agent_id, student)
+	except requests.RequestException:
+		frappe.log_error(title=_("English call failed to start"))
+		frappe.throw(_("The tutor did not pick up. Try again in a minute."))
+	call = frappe.get_doc(
+		{
+			"doctype": CALL,
+			"student": student,
+			"scenario": scenario.name,
+			"character": scenario.character,
+			"level": level,
+			"started_at": now_datetime(),
+			"conversation_id": conversation["conversation_id"],
+		}
+	).insert(ignore_permissions=True)
+	return {
+		"call": call.name,
+		"token": conversation["token"],
+		"speed": LEVELS[level]["speed"],
+		"voice_id": settings.voice_of(scenario.character),
+		"wrap_up_after": max(30, settings.max_minutes * 60 - WRAP_UP_SECONDS),
+		"variables": {
+			"tutor_name": scenario.character,
+			"tutor_gender": tutor["gender"],
+			"tutor_hindi": tutor["hindi"],
+			"first_name": profile.first_name,
+			"level": level,
+			"level_rules": LEVELS[level]["rules"],
+			"max_words": LEVELS[level]["max_words"],
+			"story": scenario.story,
+			"opening": scenario.opening,
+			"task": scenario.task,
+			"memory": get_memory(recent_calls),
+			"warm_up": warm_up,
+			"second_warm_up": second_warm_up,
+			"known_words": ", ".join(get_known_words(student)) or "none yet",
+		},
+	}
+
+
+@frappe.whitelist(methods=["POST"])
+def finish_call(call: str) -> None:
+	if frappe.db.get_value(CALL, call, "student") != require_current_student():
+		frappe.throw(_("Call not found"), frappe.DoesNotExistError)
+	queue_save(call)
+
+
+@frappe.whitelist(methods=["GET"])
+def get_call(call: str) -> dict:
+	doc = get_readable_call(call)
+	details = {
+		"name": doc.name,
+		"scenario": doc.scenario,
+		"character": doc.character,
+		"status": doc.status,
+		"started_at": doc.started_at,
+		"duration": doc.duration,
+		"level": doc.level,
+		"has_recording": bool(doc.recording),
+		"transcript": frappe.parse_json(doc.transcript) or [],
+		"praise": doc.praise,
+		"corrections": frappe.parse_json(doc.corrections) or [],
+		"words": frappe.parse_json(doc.words) or [],
+		"homework": [describe_line(row) for row in doc.homework],
+	}
+	if is_faculty():
+		details |= {"concern": doc.concern, "suggested_level": doc.suggested_level}
+	return details
+
+
+@frappe.whitelist(methods=["GET"])
+def play_recording(call: str) -> None:
+	doc = get_readable_call(call)
+	send_audio(CALL, doc.name, doc.recording)
+
+
+@frappe.whitelist(methods=["GET"])
+def play_story(scenario: str) -> None:
+	if not is_faculty():
+		require_current_student()
+	send_audio(SCENARIO, scenario, frappe.db.get_value(SCENARIO, scenario, "story_audio"))
+
+
+@frappe.whitelist(methods=["GET"])
+def get_student_english(student: str) -> dict:
+	require_faculty_for_student(student)
+	return {
+		"level": frappe.db.get_value("CS17 Profile", student, "english_level") or DEFAULT_LEVEL,
+		"levels": list(LEVELS),
+		"calls": list_calls(student, extra_fields=["concern", "suggested_level"]),
+	}
+
+
+@frappe.whitelist(methods=["POST"])
+def set_english_level(student: str, level: str) -> None:
+	require_faculty_for_student(student)
+	if level not in LEVELS:
+		frappe.throw(_("{0} is not an English level.").format(level))
+	frappe.db.set_value("CS17 Profile", student, "english_level", level)
+
+
+@frappe.whitelist(methods=["GET"])
+def get_call_hours() -> dict:
+	get_current_faculty()
+	settings = frappe.get_cached_doc("CS17 English Settings")
+	return {field: format_time(settings.get(field), "HH:mm") for field in ("opens_at", "closes_at")}
+
+
+@frappe.whitelist(methods=["POST"])
+def set_call_hours(opens_at: str, closes_at: str) -> dict:
+	get_current_faculty()
+	settings = frappe.get_doc("CS17 English Settings")
+	settings.update({"opens_at": opens_at, "closes_at": closes_at})
+	settings.save(ignore_permissions=True)
+	return get_call_hours()
+
+
+def call_state(student: str, settings, scenario: "frappe._dict | None") -> str:
+	if not (settings.is_ready() and scenario):
+		return "not_set_up"
+	now = now_datetime()
+	time_now = to_timedelta(now.strftime("%H:%M:%S"))
+	if not to_timedelta(settings.opens_at) <= time_now < to_timedelta(settings.closes_at):
+		return "closed"
+	today = frappe.get_all(
+		CALL, filters={"student": student, "started_at": [">=", nowdate()]}, fields=["duration", "dropped"]
+	)
+	if any(call.duration >= SHORTEST_CALL_SECONDS and not call.dropped for call in today):
+		return "done"
+	return "open" if len(today) < MAX_TRIES_A_DAY else "too_many_tries"
+
+
+def list_calls(student: str, extra_fields: list[str] | None = None) -> list:
+	calls = frappe.get_all(
+		CALL,
+		filters={"student": student, "status": ["!=", "Not Connected"]},
+		fields=["name", "scenario", "status", "started_at", "duration", "level", *(extra_fields or [])],
+		order_by="started_at desc",
+		limit=60,
+	)
+	lines = frappe.get_all(
+		"CS17 English Homework Line",
+		filters={"parent": ["in", [call.name for call in calls] or [""]], "parenttype": CALL},
+		fields=["parent", "is_done"],
+	)
+	for call in calls:
+		done = [line.is_done for line in lines if line.parent == call.name]
+		call.homework_total, call.homework_done = len(done), sum(done)
+	return calls
+
+
+def get_memory(calls: list) -> str:
+	lines = []
+	for call in calls:
+		if call.remember:
+			lines.append(call.remember)
+		lines += [
+			f'They said "{row["said"]}". Better: "{row["better"]}".'
+			for row in frappe.parse_json(call.corrections) or []
+		]
+	words = [row["word"] for call in calls for row in frappe.parse_json(call.words) or []]
+	if words:
+		lines.append(f"New phrases to bring back into the talk: {', '.join(words)}.")
+	return "\n".join(lines) or "This is their first call."
+
+
+def get_recent_calls(student: str) -> list:
+	return frappe.get_all(
+		CALL,
+		filters={"student": student, "status": "Done"},
+		fields=["name", "remember", "corrections", "words"],
+		order_by="started_at desc",
+		limit=CALLS_TO_REMEMBER,
+	)
+
+
+def get_warm_up(calls: list) -> list[str]:
+	"""Two sentences of the last homework, those still not said well first."""
+	sentences = calls and frappe.get_all(
+		"CS17 English Homework Line",
+		filters={"parent": calls[0].name, "parenttype": CALL, "kind": "Say"},
+		order_by="is_done asc, tries desc, idx asc",
+		pluck="sentence",
+		limit=2,
+	)
+	return [*(sentences or []), *FIRST_WARM_UP][:2]
+
+
+def get_known_words(student: str) -> list[str]:
+	calls = frappe.get_all(
+		CALL,
+		filters={"student": student, "status": "Done", "words": ["is", "set"]},
+		order_by="started_at desc",
+		pluck="words",
+		limit=100,
+	)
+	return list(dict.fromkeys(row["word"] for words in calls for row in frappe.parse_json(words) or []))
+
+
+def get_progress(student: str) -> dict:
+	calls = frappe.get_all(
+		CALL, filters={"student": student, "status": "Done"}, fields=["name", "duration"], limit=0
+	)
+	return {
+		"calls": len(calls),
+		"minutes": round(sum(call.duration for call in calls) / 60),
+		"phrases": len(get_known_words(student)),
+		"sentences": frappe.db.count(
+			"CS17 English Homework Line",
+			{"parent": ["in", [call.name for call in calls] or [""]], "kind": "Say", "is_done": 1},
+		),
+	}
+
+
+def get_readable_call(call: str) -> "frappe.model.document.Document":
+	doc = frappe.get_doc(CALL, call)
+	if is_faculty():
+		require_faculty_for_student(doc.student)
+	elif doc.student != require_current_student():
+		frappe.throw(_("Call not found"), frappe.DoesNotExistError)
+	return doc
+
+
+def is_faculty() -> bool:
+	return bool(frappe.db.exists("CS17 Profile", {"user": frappe.session.user, "profile_type": "Faculty"}))
+
+
+def describe_line(row) -> dict:
+	return {
+		"name": row.name,
+		"kind": row.kind,
+		"sentence": row.sentence,
+		"meaning": row.meaning,
+		"pieces": frappe.parse_json(row.pieces) or [],
+		"has_audio": bool(row.audio),
+		"answer": row.answer,
+		"has_answer_audio": bool(row.answer_audio),
+		"feedback": row.feedback,
+		"tries": row.tries,
+		"is_done": bool(row.is_done),
+	}
+
+
+def queue_save(call: str) -> None:
+	frappe.enqueue(
+		"cs17_portal.english_review.save_call",
+		queue="long",
+		job_id=f"english-call-{call}",
+		deduplicate=True,
+		enqueue_after_commit=True,
+		call=call,
+	)
+
+
+def send_audio(doctype: str, name: str, file_url: str | None) -> None:
+	name = file_url and frappe.db.get_value(
+		"File", {"file_url": file_url, "attached_to_doctype": doctype, "attached_to_name": name}
+	)
+	if not name:
+		frappe.throw(_("Recording not found"), frappe.DoesNotExistError)
+	file = frappe.get_doc("File", name)
+	frappe.local.response.filename = file.file_name
+	frappe.local.response.filecontent = file.get_content(encodings=())
+	frappe.local.response.type = "download"
+	frappe.local.response.display_content_as = "inline"

@@ -48,6 +48,7 @@ const routes: RouteRecordRaw[] = [
 		component: () => import('@/pages/WebEditorPage.vue'),
 		props: true,
 	},
+	{ path: '/english', name: 'English', component: () => import('@/pages/EnglishPage.vue') },
 	{ path: '/results', name: 'Results', component: () => import('@/pages/ResultsPage.vue') },
 	{
 		path: '/results/:resultId',

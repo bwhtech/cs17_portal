@@ -15,7 +15,7 @@ class TestInstall(IntegrationTestCase):
 
 		self.assertEqual(
 			frappe.db.get_single_value("System Settings", "allowed_file_extensions"),
-			"PDF\nPNG\nZIP\nSB3\nGZ\nTGZ\nGIF\nWEBP\nWEBM\nOGG\nM4A",
+			"PDF\nPNG\nZIP\nSB3\nGZ\nTGZ\nGIF\nWEBP\nWEBM\nOGG\nM4A\nMP3",
 		)
 
 	def test_helpdesk_is_no_longer_the_portal_home_page(self):

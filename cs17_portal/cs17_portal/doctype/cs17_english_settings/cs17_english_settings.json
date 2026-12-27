@@ -1,0 +1,161 @@
+{
+ "actions": [],
+ "allow_bulk_edit": 1,
+ "creation": "2026-12-27 18:09:53.816391",
+ "doctype": "DocType",
+ "editable_grid": 1,
+ "engine": "InnoDB",
+ "field_order": [
+  "calls_section",
+  "max_minutes",
+  "safety_email",
+  "column_break_calls",
+  "opens_at",
+  "closes_at",
+  "services_section",
+  "elevenlabs_api_key",
+  "voice_id",
+  "kabir_voice_id",
+  "column_break_services",
+  "openrouter_api_key",
+  "model",
+  "agent_section",
+  "agent_id",
+  "openrouter_secret_id"
+ ],
+ "fields": [
+  {
+   "fieldname": "calls_section",
+   "fieldtype": "Section Break",
+   "label": "Calls"
+  },
+  {
+   "default": "4",
+   "description": "From 1 to 10. Each student gets one call a day.",
+   "fieldname": "max_minutes",
+   "fieldtype": "Int",
+   "in_list_view": 1,
+   "label": "Minutes in a call",
+   "non_negative": 1,
+   "reqd": 1
+  },
+  {
+   "description": "Gets an email when a student says something worrying in a call. Calls stay off until this is set.",
+   "fieldname": "safety_email",
+   "fieldtype": "Data",
+   "label": "Safety email",
+   "options": "Email"
+  },
+  {
+   "fieldname": "column_break_calls",
+   "fieldtype": "Column Break"
+  },
+  {
+   "default": "18:00:00",
+   "fieldname": "opens_at",
+   "fieldtype": "Time",
+   "in_list_view": 1,
+   "label": "Opens at",
+   "reqd": 1
+  },
+  {
+   "default": "19:00:00",
+   "fieldname": "closes_at",
+   "fieldtype": "Time",
+   "in_list_view": 1,
+   "label": "Closes at",
+   "reqd": 1
+  },
+  {
+   "fieldname": "services_section",
+   "fieldtype": "Section Break",
+   "label": "Voice and model"
+  },
+  {
+   "fieldname": "elevenlabs_api_key",
+   "fieldtype": "Password",
+   "label": "ElevenLabs API key"
+  },
+  {
+   "default": "ftDdhfYtmfGP0tFlBYA1",
+   "description": "A voice ID from ElevenLabs. Choose a woman's voice that can speak Hindi.",
+   "fieldname": "voice_id",
+   "fieldtype": "Data",
+   "in_list_view": 1,
+   "label": "Maya's voice",
+   "reqd": 1
+  },
+  {
+   "default": "zT03pEAEi0VHKciJODfn",
+   "description": "A voice ID from ElevenLabs. Choose a man's voice that can speak Hindi.",
+   "fieldname": "kabir_voice_id",
+   "fieldtype": "Data",
+   "label": "Kabir's voice",
+   "reqd": 1
+  },
+  {
+   "fieldname": "column_break_services",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "openrouter_api_key",
+   "fieldtype": "Password",
+   "label": "OpenRouter API key"
+  },
+  {
+   "default": "anthropic/claude-sonnet-5.6",
+   "description": "As OpenRouter names it. The tutor talks with it and it reviews each call.",
+   "fieldname": "model",
+   "fieldtype": "Data",
+   "label": "Model",
+   "reqd": 1
+  },
+  {
+   "description": "Made and updated in ElevenLabs when you save.",
+   "fieldname": "agent_section",
+   "fieldtype": "Section Break",
+   "label": "Agent"
+  },
+  {
+   "fieldname": "agent_id",
+   "fieldtype": "Data",
+   "label": "Agent ID",
+   "no_copy": 1,
+   "read_only": 1
+  },
+  {
+   "fieldname": "openrouter_secret_id",
+   "fieldtype": "Data",
+   "hidden": 1,
+   "label": "OpenRouter secret ID",
+   "no_copy": 1,
+   "read_only": 1
+  }
+ ],
+ "grid_page_length": 50,
+ "issingle": 1,
+ "link_display_mode": "Search",
+ "links": [],
+ "modified": "2026-12-27 20:20:00.000000",
+ "modified_by": "Administrator",
+ "module": "CS17 Portal",
+ "name": "CS17 English Settings",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "create": 1,
+   "delete": 1,
+   "email": 1,
+   "print": 1,
+   "read": 1,
+   "role": "System Manager",
+   "share": 1,
+   "write": 1
+  }
+ ],
+ "row_format": "Dynamic",
+ "rows_threshold_for_grid_search": 20,
+ "sort_field": "creation",
+ "sort_order": "DESC",
+ "states": []
+}

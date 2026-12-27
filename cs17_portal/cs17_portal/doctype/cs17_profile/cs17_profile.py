@@ -26,6 +26,7 @@ class CS17Profile(Document):
 		blood_group: DF.Literal["O+", "O-", "B+", "B-", "A+", "A-", "AB+", "AB-"]
 		cohort: DF.Link | None
 		date_of_birth: DF.Date | None
+		english_level: DF.Literal["Pre-A1", "A1", "A2", "B1"]
 		first_name: DF.Data
 		full_name: DF.Data | None
 		last_name: DF.Data

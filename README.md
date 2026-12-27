@@ -39,6 +39,9 @@ SITE_HOST=cs17.localhost:8000 yarn test:e2e
 
 [docs/zip-preview.md](docs/zip-preview.md) explains how a ZIP submission is opened in the portal, for faculty and for students.
 
+[docs/english-calls.md](docs/english-calls.md) explains the daily English call: setting it up, its
+scenarios, and what is kept.
+
 [docs/web-projects.md](docs/web-projects.md) explains how students build and share HTML and CSS pages.
 
 ### Contributing
