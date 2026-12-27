@@ -1,5 +1,5 @@
 <template>
-	<div class="space-y-3">
+	<div class="text-pretty space-y-3">
 		<div v-for="(line, index) in lines" :key="index">
 			<p v-if="!line.role">{{ line.text }}</p>
 			<div v-else class="border-l-2 border-outline-gray-2 pl-3">

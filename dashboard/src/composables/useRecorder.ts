@@ -1,22 +1,38 @@
-import { onBeforeUnmount, onDeactivated, ref } from 'vue'
+import { onBeforeUnmount, onDeactivated, ref, shallowRef } from 'vue'
 
 /** Records the microphone and hands over the sound as a data URL. */
 export function useRecorder(maxSeconds: number, onRecorded: (recording: string) => void) {
+	/** The browser asks the student for the microphone. */
+	const isAsking = ref(false)
 	const isRecording = ref(false)
 	const seconds = ref(0)
 	const error = ref('')
+	const microphone = shallowRef<MediaStream>()
 	let recorder: MediaRecorder | undefined
 	let timer: ReturnType<typeof setInterval> | undefined
 
+	let isStarting = false
+	/** Goes up when the student leaves, so that a late permission starts nothing. */
+	let visit = 0
+
 	async function start() {
+		if (isStarting) return
+		isStarting = true
+		const mine = visit
 		error.value = ''
+		// A browser that knows the answer gives it at once, without a question.
+		const question = setTimeout(() => (isAsking.value = true), 400)
 		let stream: MediaStream
 		try {
 			stream = await navigator.mediaDevices.getUserMedia({ audio: true })
 		} catch {
 			error.value = 'Allow the microphone, then try again.'
 			return
+		} finally {
+			clearTimeout(question)
+			isStarting = isAsking.value = false
 		}
+		if (mine !== visit) return stream.getTracks().forEach((track) => track.stop())
 		const chunks: Blob[] = []
 		const mediaRecorder = new MediaRecorder(stream, { audioBitsPerSecond: 32000 })
 		mediaRecorder.ondataavailable = (event) => chunks.push(event.data)
@@ -28,6 +44,7 @@ export function useRecorder(maxSeconds: number, onRecorded: (recording: string) 
 			reader.readAsDataURL(new Blob(chunks, { type: mediaRecorder.mimeType }))
 		}
 		recorder = mediaRecorder
+		microphone.value = stream
 		mediaRecorder.start()
 		isRecording.value = true
 		seconds.value = 0
@@ -43,17 +60,20 @@ export function useRecorder(maxSeconds: number, onRecorded: (recording: string) 
 
 	function release() {
 		clearInterval(timer)
+		microphone.value = undefined
 		recorder?.stream.getTracks().forEach((track) => track.stop())
 	}
 
 	onDeactivated(() => {
+		visit += 1
 		if (isRecording.value) stop()
 	})
 
 	onBeforeUnmount(() => {
+		visit += 1
 		if (recorder) recorder.onstop = null
 		release()
 	})
 
-	return { isRecording, seconds, error, start, stop }
+	return { isAsking, isRecording, seconds, microphone, error, start, stop }
 }

@@ -4,6 +4,7 @@ import json
 import time
 
 import frappe
+import requests
 from frappe import _
 from frappe.utils import add_to_date, cstr, now_datetime, time_diff_in_seconds
 
@@ -117,7 +118,7 @@ def wait_for_conversation(doc) -> dict | None:
 	for check in range(CHECKS):
 		if check:
 			time.sleep(SECONDS_BETWEEN_CHECKS)
-		conversation = elevenlabs.get_conversation(doc.conversation_id)
+		conversation = find_conversation(elevenlabs, doc.conversation_id)
 		if conversation["status"] in ("done", "failed"):
 			return conversation
 		if conversation["status"] == "initiated":
@@ -125,6 +126,16 @@ def wait_for_conversation(doc) -> dict | None:
 				doc.db_set("status", "Not Connected")
 			return None
 	return None
+
+
+def find_conversation(elevenlabs, conversation_id: str) -> dict:
+	try:
+		return elevenlabs.get_conversation(conversation_id)
+	except requests.HTTPError as error:
+		# There is no record of a call that was cancelled before anybody joined.
+		if error.response is not None and error.response.status_code == 404:
+			return {"status": "initiated"}
+		raise
 
 
 def save_record(doc, conversation: dict) -> None:

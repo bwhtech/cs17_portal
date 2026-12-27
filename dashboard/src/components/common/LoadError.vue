@@ -1,7 +1,12 @@
 <template>
 	<EmptyState icon="lucide-triangle-alert" :title="title">
 		<template #action>
-			<Button label="Try again" :loading="retrying" @click="retry" />
+			<Button
+				class="min-h-11 sm:min-h-7"
+				label="Try again"
+				:loading="retrying"
+				@click="retry"
+			/>
 		</template>
 	</EmptyState>
 </template>

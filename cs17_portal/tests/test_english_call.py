@@ -166,6 +166,30 @@ class TestEnglishCall(IntegrationTestCase):
 
 		self.assertEqual(self.state(), "done")
 
+	def test_a_finished_call_is_still_done_after_the_hours_end(self):
+		self.save_call(self.start_call())
+		frappe.set_user("Administrator")
+		self.set_settings(opens_at="00:00:00", closes_at="00:00:01")
+
+		self.assertEqual(self.state(), "done")
+
+	def test_a_call_is_done_before_its_record_comes(self):
+		call = self.start_call()
+
+		english_call.finish_call(call, seconds=20)
+		self.assertEqual(self.state(), "open")
+		english_call.finish_call(call, seconds=180)
+		self.assertEqual(self.state(), "done")
+
+	def test_a_miss_is_not_shown_as_right_when_the_step_is_done(self):
+		call, line, _writing = self.make_homework()
+
+		self.assertTrue(self.say(call, line, line["sentence"])["is_right"])
+		missed = self.say(call, line, "nothing like it")
+
+		self.assertTrue(missed["is_done"])
+		self.assertFalse(missed["is_right"])
+
 	def test_a_call_that_drops_at_once_can_be_tried_again_up_to_three_times(self):
 		for _try in range(3):
 			frappe.db.set_value(CALL, self.start_call(), "duration", 5)
@@ -226,6 +250,20 @@ class TestEnglishCall(IntegrationTestCase):
 		self.get_conversation.side_effect = lambda *args: {"status": "initiated"}
 		english_review.save_call(call)
 		self.assertEqual(frappe.db.get_value(CALL, call, "status"), "In Progress")
+		frappe.db.set_value(CALL, call, "started_at", add_to_date(now_datetime(), minutes=-20))
+
+		english_review.save_call(call)
+
+		self.assertEqual(frappe.db.get_value(CALL, call, "status"), "Not Connected")
+
+	def test_a_cancelled_call_is_closed_after_its_token_ends(self):
+		call = self.start_call()
+		missing = requests.Response()
+		missing.status_code = 404
+		self.get_conversation.side_effect = requests.HTTPError("404", response=missing)
+		english_review.save_call(call)
+		self.assertEqual(frappe.db.get_value(CALL, call, "status"), "In Progress")
+		self.assertEqual(english_call.get_my_english()["calls"], [])
 		frappe.db.set_value(CALL, call, "started_at", add_to_date(now_datetime(), minutes=-20))
 
 		english_review.save_call(call)

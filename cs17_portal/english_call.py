@@ -6,6 +6,7 @@ from frappe import _
 from frappe.utils import format_time, now_datetime, nowdate, to_timedelta
 
 from cs17_portal.api import get_current_faculty, require_current_student
+from cs17_portal.english_listening import compare
 from cs17_portal.english_script import split_story, without_tone
 from cs17_portal.english_stories import CALL, SCENARIO, get_todays_scenario
 from cs17_portal.english_tutor import (
@@ -62,7 +63,7 @@ def start_call() -> dict:
 		conversation = settings.elevenlabs().start_conversation(settings.agent_id, student)
 	except requests.RequestException:
 		frappe.log_error(title=_("English call failed to start"))
-		frappe.throw(_("The tutor did not pick up. Try again in a minute."))
+		frappe.throw(_("{0} did not pick up. Try again in a minute.").format(scenario.character))
 	call = frappe.get_doc(
 		{
 			"doctype": CALL,
@@ -101,12 +102,14 @@ def start_call() -> dict:
 
 
 @frappe.whitelist(methods=["POST"])
-def finish_call(call: str, dropped: bool = False) -> None:
+def finish_call(call: str, dropped: bool = False, seconds: int = 0) -> None:
 	if frappe.db.get_value(CALL, call, "student") != require_current_student():
 		frappe.throw(_("Call not found"), frappe.DoesNotExistError)
-	if dropped:
-		# Only the browser knows this: ElevenLabs records a lost connection as if the student hung up.
-		frappe.db.set_value(CALL, {"name": call, "status": "In Progress"}, "dropped", 1)
+	# Only the browser knows of a drop: ElevenLabs records a lost connection as if the student hung up.
+	# Its length holds until the record comes, or the page would offer a second call for a minute.
+	frappe.db.set_value(
+		CALL, {"name": call, "status": "In Progress"}, {"dropped": int(dropped), "duration": seconds}
+	)
 	queue_save(call)
 
 
@@ -203,15 +206,15 @@ def describe_scenario(scenario) -> dict:
 def call_state(student: str, settings, scenario: "frappe._dict | None") -> str:
 	if not (settings.is_ready() and scenario):
 		return "not_set_up"
-	now = now_datetime()
-	time_now = to_timedelta(now.strftime("%H:%M:%S"))
-	if not to_timedelta(settings.opens_at) <= time_now < to_timedelta(settings.closes_at):
-		return "closed"
 	today = frappe.get_all(
 		CALL, filters={"student": student, "started_at": [">=", nowdate()]}, fields=["duration", "dropped"]
 	)
+	# Before the hours: the review of a late call comes after they end.
 	if any(call.duration >= SHORTEST_CALL_SECONDS and not call.dropped for call in today):
 		return "done"
+	time_now = to_timedelta(now_datetime().strftime("%H:%M:%S"))
+	if not to_timedelta(settings.opens_at) <= time_now < to_timedelta(settings.closes_at):
+		return "closed"
 	return "open" if len(today) < MAX_TRIES_A_DAY else "too_many_tries"
 
 
@@ -223,6 +226,8 @@ def list_calls(student: str, extra_fields: list[str] | None = None) -> list:
 		order_by="started_at desc",
 		limit=60,
 	)
+	# Without a length, a call has just been cancelled or is still going on.
+	calls = [call for call in calls if call.duration or call.status != "In Progress"]
 	lines = frappe.get_all(
 		"CS17 English Homework Line",
 		filters={"parent": ["in", [call.name for call in calls] or [""]], "parenttype": CALL},
@@ -323,6 +328,8 @@ def describe_line(row) -> dict:
 		"feedback": row.feedback,
 		"tries": row.tries,
 		"is_done": bool(row.is_done),
+		# A step can be done without a right answer: after enough tries, or in later practice.
+		"is_right": compare(row.sentence, row.answer or "")[0] if row.kind == "Say" else bool(row.is_done),
 	}
 
 

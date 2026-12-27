@@ -11,15 +11,17 @@ export type Mood = 'asleep' | 'listening' | 'talking' | 'happy'
 
 interface Character {
 	avatar: Component
-	pronoun: 'She' | 'He'
 	/** A frappe-ui colour. Teal is the student's. */
 	color: 'violet' | 'orange'
 }
 
 export const CHARACTERS: Record<CharacterName, Character> = {
-	Maya: { avatar: MayaBird, pronoun: 'She', color: 'violet' },
-	Oscar: { avatar: OscarBird, pronoun: 'He', color: 'orange' },
+	Maya: { avatar: MayaBird, color: 'violet' },
+	Oscar: { avatar: OscarBird, color: 'orange' },
 }
+
+/** Lets everything inside an element use the speaker's colour. */
+export const tutorColor = (color: string) => ({ '--tutor': `var(--ink-${color}-7)` })
 
 /** The people in the stories. A voice has one of these looks, and the tutor plays them. */
 export type FriendName = 'Cat' | 'Fox' | 'Elephant' | 'Bear'

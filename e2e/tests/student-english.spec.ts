@@ -36,14 +36,14 @@ test.describe("English call", () => {
 		await expect(page.getByText("Ravi has an exam at ten o'clock.")).toBeVisible();
 		await expect(page.getByText("Ravi", { exact: true })).toBeVisible();
 		await expect(page.getByText("Where is my charger?")).toBeVisible();
-		await expect(page.getByText("Oscar is an AI, not a person.")).toBeVisible();
+		await expect(page.getByText("AI tutor · 4 min")).toBeVisible();
 		await expect(page.getByRole("button", { name: "Call Oscar" })).toBeEnabled();
 	});
 
 	test("says when calls are open and offers none before that", async ({ page }) => {
 		await openEnglish(page, "closed");
 
-		await expect(page.getByText("Calls are open from 6:00 PM to 7:00 PM.")).toBeVisible();
+		await expect(page.getByText("You can call between 6:00 PM and 7:00 PM.")).toBeVisible();
 		await expect(page.getByRole("button", { name: /^Call/ })).toHaveCount(0);
 	});
 });

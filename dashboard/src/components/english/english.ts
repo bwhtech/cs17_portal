@@ -14,6 +14,9 @@ export interface EnglishCallRow {
 	suggested_level?: string | null
 }
 
+/** What a student can open beside the talk. */
+export type CallNote = 'story' | 'transcript'
+
 /** A line without a role is told by the tutor. */
 export interface StoryLine {
 	role: string | null
@@ -58,6 +61,8 @@ export interface HomeworkLine {
 	feedback: string | null
 	tries: number
 	is_done: boolean
+	/** Of the last answer. A step can be done without one. */
+	is_right: boolean
 }
 
 export interface EnglishCallDetail extends EnglishCallRow {

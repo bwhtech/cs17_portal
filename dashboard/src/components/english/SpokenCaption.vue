@@ -1,30 +1,55 @@
 <template>
-	<p
-		class="text-balance text-center text-[1.625rem] leading-[1.42] font-medium text-ink-gray-9 sm:text-[clamp(1.75rem,4dvh,2.25rem)]"
-	>
+	<p class="text-balance text-center font-medium">
 		<span class="sr-only">{{ text }}</span>
 		<span
-			v-for="(word, index) in words"
-			:key="index"
+			v-for="part in parts"
+			:key="part.start"
 			aria-hidden="true"
-			class="word mx-[0.12em] max-w-full break-words"
-			:class="{ 'is-said': !isSpeaking }"
-			:style="{ animationDelay: `${index * MS_A_WORD}ms` }"
+			class="block"
+			:class="part.look"
 		>
-			{{ word }}
+			<span
+				v-for="(word, index) in part.words"
+				:key="index"
+				class="word mx-[0.12em] max-w-full break-words"
+				:class="{ 'is-said': !isSpeaking }"
+				:style="{ animationDelay: `${(part.start + index) * MS_A_WORD}ms` }"
+			>
+				{{ word }}
+			</span>
 		</span>
 	</p>
 </template>
 
 <script setup lang="ts">
 import { computed } from 'vue'
+import { splitLead } from './spokenText'
 
 /** About as fast as the tutor talks to a beginner. */
 const MS_A_WORD = 330
 
-const props = defineProps<{ text: string; isSpeaking: boolean }>()
+const LEAD = 'mb-2 text-p-xl text-ink-gray-7 sm:text-p-2xl'
+const LARGE = 'text-[1.625rem] leading-[1.42] text-ink-gray-9 sm:text-[clamp(1.75rem,4dvh,2.25rem)]'
+const TO_ANSWER = 'text-p-2xl text-ink-gray-9 sm:text-[1.625rem] sm:leading-[1.42]'
 
-const words = computed(() => props.text.split(/\s+/).filter(Boolean))
+const props = defineProps<{
+	text: string
+	isSpeaking: boolean
+	/** Largest, because the student reads it aloud. */
+	isToRepeat: boolean
+}>()
+
+const parts = computed(() => {
+	if (!props.isToRepeat) return [{ words: wordsOf(props.text), start: 0, look: TO_ANSWER }]
+	const { lead, sentence } = splitLead(props.text)
+	const leadWords = wordsOf(lead)
+	const main = { words: wordsOf(sentence), start: leadWords.length, look: LARGE }
+	return leadWords.length ? [{ words: leadWords, start: 0, look: LEAD }, main] : [main]
+})
+
+function wordsOf(text: string): string[] {
+	return text.split(/\s+/).filter(Boolean)
+}
 </script>
 
 <style scoped>
@@ -35,15 +60,13 @@ const words = computed(() => props.text.split(/\s+/).filter(Boolean))
 .word.is-said {
 	animation: none;
 }
+/* The words still to come are quiet, and the one being said has the speaker's colour. */
 @keyframes say {
 	from {
-		opacity: 0.86;
-		color: var(--tutor);
-		transform: translateY(0.16em);
+		color: var(--ink-gray-7);
 	}
-	60% {
+	50% {
 		color: var(--tutor);
-		transform: translateY(-0.04em);
 	}
 }
 @media (prefers-reduced-motion: reduce) {

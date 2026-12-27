@@ -9,6 +9,8 @@ const WIDTHS = {
 	full: '',
 	wide: 'mx-auto max-w-[940px]',
 	narrow: 'mx-auto max-w-4xl',
+	/** About 65 letters a line. */
+	reading: 'mx-auto max-w-2xl',
 }
 
 withDefaults(defineProps<{ width?: keyof typeof WIDTHS }>(), { width: 'full' })

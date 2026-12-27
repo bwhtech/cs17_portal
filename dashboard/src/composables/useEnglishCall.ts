@@ -23,6 +23,10 @@ export interface SpokenLine {
 
 // The tutor's instructions say to wait for this before finishing.
 const TIME_IS_NEARLY_OVER = 'Time is nearly over. Start the Ending now.'
+
+/** "asking": the browser waits for the student to allow the microphone. */
+export type CallStatus = 'idle' | 'asking' | 'connecting' | 'live'
+
 /** How loud each side is now, from 0 to 1. */
 export interface VoiceLevels {
 	tutor: number
@@ -35,10 +39,9 @@ const PAUSE_MS = 1300
 const CHANGE_MS = { scene: 2600, lesson: 1600 }
 // The tutor puts this around the words of the person they play. The page never shows it.
 const PARTNER_WORDS = /<Partner>([\s\S]*?)(?:<\/Partner>|$)/
-const NO_ANSWER = 'The tutor did not pick up. Try again in a minute.'
 
-export function useEnglishCall(onEnded: () => void) {
-	const status = ref<'idle' | 'connecting' | 'live'>('idle')
+export function useEnglishCall(tutorName: () => string, onEnded: () => void) {
+	const status = ref<CallStatus>('idle')
 	const tutorIsSpeaking = ref(false)
 	const isMuted = ref(false)
 	const lines = ref<SpokenLine[]>([])
@@ -49,6 +52,8 @@ export function useEnglishCall(onEnded: () => void) {
 
 	const conversation = shallowRef<VoiceConversation>()
 	let callName = ''
+	/** Goes up with every start and cancel, so that an old attempt knows it is over. */
+	let attempt = 0
 	let timer: ReturnType<typeof setInterval> | undefined
 	let isVoiceOn = false
 	let pause: ReturnType<typeof setTimeout> | undefined
@@ -58,7 +63,7 @@ export function useEnglishCall(onEnded: () => void) {
 		method: 'POST',
 		immediate: false,
 	})
-	const finishCall = useCall<null, { call: string; dropped: boolean }>({
+	const finishCall = useCall<null, { call: string; dropped: boolean; seconds: number }>({
 		url: '/api/v2/method/cs17_portal.english_call.finish_call',
 		method: 'POST',
 		immediate: false,
@@ -66,6 +71,8 @@ export function useEnglishCall(onEnded: () => void) {
 
 	async function start() {
 		if (status.value !== 'idle') return
+		const mine = ++attempt
+		const isCancelled = () => mine !== attempt
 		status.value = 'connecting'
 		error.value = ''
 		lines.value = []
@@ -73,24 +80,34 @@ export function useEnglishCall(onEnded: () => void) {
 		isMuted.value = false
 		isInScene.value = false
 		// Asked for first, so a blocked microphone does not use up one of the day's tries.
-		if (!(await canUseMicrophone())) return fail('Allow the microphone, then start again.')
+		// A browser that knows the answer gives it at once, without a question.
+		const question = setTimeout(() => {
+			if (!isCancelled()) status.value = 'asking'
+		}, 400)
+		const hasMicrophone = await canUseMicrophone()
+		clearTimeout(question)
+		if (isCancelled()) return
+		status.value = 'connecting'
+		if (!hasMicrophone) return fail('Allow the microphone, then start again.')
 
 		const started = await trySubmit(startCall, {})
-		if (!started) return fail(frappeErrorMessage(startCall.error, NO_ANSWER))
+		if (isCancelled()) return started ? void reportEnd(started.call) : undefined
+		if (!started) return fail(frappeErrorMessage(startCall.error, noAnswer()))
 		callName = started.call
 		// The tutor talks first. Without this the page says "Your turn" until the first sound.
 		tutorIsSpeaking.value = true
 		try {
-			await connect(started)
+			await connect(started, isCancelled)
 		} catch {
-			fail(NO_ANSWER)
-			void reportEnd()
+			if (isCancelled()) return
+			fail(noAnswer())
+			void reportEnd(takeCallName())
 		}
 	}
 
-	async function connect(started: StartedCall) {
+	async function connect(started: StartedCall, isCancelled: () => boolean) {
 		const { VoiceConversation } = await import('@elevenlabs/client')
-		conversation.value = await VoiceConversation.startSession({
+		const session = await VoiceConversation.startSession({
 			conversationToken: started.token,
 			connectionType: 'webrtc',
 			dynamicVariables: started.variables,
@@ -115,11 +132,14 @@ export function useEnglishCall(onEnded: () => void) {
 				})
 			},
 			onDisconnect: ({ reason }) => {
+				if (isCancelled()) return
 				const dropped = reason === 'error'
 				if (dropped) error.value = 'The call dropped. You can call again.'
 				void end(dropped)
 			},
 		})
+		if (isCancelled()) return void session.endSession()
+		conversation.value = session
 		status.value = 'live'
 		timer = setInterval(() => {
 			seconds.value += 1
@@ -162,8 +182,25 @@ export function useEnglishCall(onEnded: () => void) {
 	}
 
 	function hangUp() {
+		if (status.value !== 'live') return cancel()
 		void conversation.value?.endSession()
 	}
+
+	/** The tutor has not picked up yet. */
+	function cancel() {
+		attempt += 1
+		status.value = 'idle'
+		tutorIsSpeaking.value = false
+		if (callName) void reportEnd(takeCallName())
+	}
+
+	function takeCallName(): string {
+		const call = callName
+		callName = ''
+		return call
+	}
+
+	const noAnswer = () => `${tutorName()} did not pick up. Try again in a minute.`
 
 	function fail(message: string) {
 		error.value = message
@@ -178,13 +215,11 @@ export function useEnglishCall(onEnded: () => void) {
 		status.value = 'idle'
 		tutorIsSpeaking.value = isVoiceOn = false
 		sceneChange.value = null
-		await reportEnd(dropped)
+		await reportEnd(takeCallName(), dropped)
 	}
 
-	async function reportEnd(dropped = false) {
-		const call = callName
-		callName = ''
-		await trySubmit(finishCall, { call, dropped })
+	async function reportEnd(call: string, dropped = false) {
+		await trySubmit(finishCall, { call, dropped, seconds: seconds.value })
 		onEnded()
 	}
 

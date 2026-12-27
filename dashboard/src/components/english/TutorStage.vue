@@ -7,8 +7,10 @@
 				class="absolute inset-0 size-full"
 			>
 				<g
-					v-for="side in helping ? [1] : [1, -1]"
+					v-for="side in [1, -1]"
 					:key="side"
+					class="side"
+					:opacity="helping && side === -1 ? 0.18 : 1"
 					:transform="side === 1 ? undefined : 'translate(1000 0) scale(-1 1)'"
 				>
 					<path
@@ -23,11 +25,14 @@
 				</g>
 			</svg>
 			<div ref="portrait" class="portrait relative mx-auto h-full">
-				<component
-					:is="activePartner?.avatar ?? tutor.avatar"
-					:mood="mood"
-					class="size-full"
-				/>
+				<Transition name="face">
+					<component
+						:is="activePartner?.avatar ?? tutor.avatar"
+						:key="activePartner?.role ?? character"
+						:mood="mood"
+						class="absolute inset-0 size-full"
+					/>
+				</Transition>
 				<svg
 					v-if="!activePartner"
 					class="absolute inset-0 size-full overflow-visible"
@@ -50,9 +55,9 @@
 		</div>
 		<div
 			v-if="partner && helping"
-			class="col-start-1 row-start-1 ml-[calc(50%+min(21vw,8rem))] flex w-[min(28vw,10rem)] flex-col items-center gap-1 text-center"
+			class="col-start-1 row-start-1 cs17-rise ml-[calc(50%+min(23vw,8.5rem))] flex w-[min(23vw,10rem)] flex-col items-center gap-1 text-center"
 		>
-			<component :is="partner.avatar" mood="listening" class="w-14 sm:w-20" />
+			<component :is="partner.avatar" mood="listening" class="w-12 opacity-90 sm:w-20" />
 			<p
 				class="w-full text-balance break-words text-sm-medium sm:text-md-medium"
 				:style="{ color: `var(--ink-${partner.color}-7)` }"
@@ -89,7 +94,8 @@ let last = 0
 const curves = shallowRef(waves(0, 0))
 
 useAnimationFrame((time) => {
-	if (!portrait.value || time - last < 32 || still.matches) return
+	if (!portrait.value || time - last < 32) return
+	if (still.matches) return void (portrait.value.style.transform = '')
 	last = time
 	const volume = props.levels()
 	voice += (volume.tutor - voice) * 0.32
@@ -114,7 +120,7 @@ function waves(t: number, volume: number) {
 </script>
 <style scoped>
 .stage {
-	height: clamp(116px, min(24dvh, 38vw), 220px);
+	height: var(--portrait);
 }
 .stage > svg {
 	mask-image: linear-gradient(
@@ -135,10 +141,15 @@ function waves(t: number, volume: number) {
 .portrait {
 	aspect-ratio: 220/204;
 }
-@media (max-height: 800px) {
-	.stage {
-		height: clamp(92px, 17dvh, 136px);
+@media (prefers-reduced-motion: no-preference) {
+	.face-enter-active,
+	.face-leave-active {
+		transition: opacity 180ms ease;
 	}
+}
+.face-enter-from,
+.face-leave-to {
+	opacity: 0;
 }
 @media (max-width: 640px) {
 	.stage > svg {

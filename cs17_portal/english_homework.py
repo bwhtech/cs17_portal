@@ -2,8 +2,6 @@
 
 import base64
 import binascii
-import re
-from difflib import SequenceMatcher
 
 import frappe
 import requests
@@ -12,15 +10,13 @@ from frappe.utils import cstr
 
 from cs17_portal.api import VOICE_NOTE_EXTENSIONS, require_current_student
 from cs17_portal.english_call import describe_line, get_readable_call, send_audio
+from cs17_portal.english_listening import compare
 from cs17_portal.english_review import ask_model, queue_safety_alert
 from cs17_portal.english_stories import CALL, attach_audio
 
 # Students copy these sentences, so they are said evenly and a little slowly. Only this model has a speed.
 SENTENCE_MODEL = "eleven_flash_v2_5"
 SENTENCE_SPEED = 0.85
-GOOD_MATCH = 0.8
-# One word in this many may be missing, because speech recognition mishears too.
-WORDS_FOR_EACH_MISS = 6
 # Three honest tries finish a sentence, so that nobody is stuck on one their microphone does not like.
 ENOUGH_TRIES = 3
 MOST_TRIES = 10
@@ -114,20 +110,9 @@ def spoken_feedback(is_good: bool, tries: int, missing: list[str]) -> str:
 	if tries >= ENOUGH_TRIES:
 		return _("Good try! You will meet this sentence again in your next call.")
 	if missing:
-		return _("Nearly! Listen for: {0}").format(", ".join(missing[:4]))
-	return _("Nearly! Listen once more and say it slowly.")
-
-
-def compare(sentence: str, heard: str) -> tuple[bool, list[str]]:
-	"""Whether the sentence was said well enough, and the words that were not heard."""
-	wanted, got = split_words(sentence), split_words(heard)
-	missing = [word for word in wanted if word not in got]
-	match = SequenceMatcher(None, wanted, got).ratio()
-	return match >= GOOD_MATCH and len(missing) <= len(wanted) // WORDS_FOR_EACH_MISS, missing
-
-
-def split_words(text: str) -> list[str]:
-	return re.findall(r"[\w']+", text.lower().replace("\u2019", "'"))
+		words = ", ".join(f"“{word}”" for word in missing[:4])
+		return _("Nearly! I did not hear {0}.").format(words)
+	return _("Nearly! Say it slowly.")
 
 
 def read_recording(recording: str) -> tuple[bytes, str]:

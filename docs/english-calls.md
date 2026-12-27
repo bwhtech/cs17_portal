@@ -18,9 +18,14 @@ In every part, after a mistake the tutor says the right sentence and the student
 small pieces if it is hard. When the student speaks Hindi, the tutor builds the English sentence
 with them piece by piece, with the meaning of each piece, and explains for as long as they ask.
 
-The call fills the screen. The waves move with both voices,
-and the tutor's last sentence stays in large letters so that the student can repeat it. The story is
-shown and can be hidden. The transcript is hidden and can be shown.
+The call fills the screen. The waves move with both voices, and the tutor's last sentence stays in
+large letters so that the student can repeat it. A label says whose turn it is, and when to repeat:
+"Your turn. Repeat it." The story is shown and can be hidden. The transcript is hidden and can be
+shown. On a phone only one of them is open at a time.
+
+While the call connects, the student can cancel it. A cancelled call still counts as one of the
+day's tries. When the lesson is over, the page says at once that the student finished their call for
+today. The review follows when it is ready.
 
 The tutor gets the student's words as text and cannot judge their pronunciation.
 
@@ -30,7 +35,7 @@ The tutor says who comes next. Then nobody talks for about three seconds, the mi
 and the page says "Now you are talking to Shop owner. You are: a support engineer". After that the
 person from the story is on the screen, with a drawing, a colour and a voice of their own. When the
 student needs help, the tutor comes back for a moment, next to that person. At the end the page
-says "Back with Maya".
+says "You are back with Maya".
 
 The tutor and the person are one AI with two voices. It opens and closes the scene with the tools
 `open_scene` and `close_scene`, which run in the browser, and puts the person's words between
@@ -62,7 +67,8 @@ A new look needs a drawing, an entry in `FRIENDS` in `characters.ts` and the opt
 The page shows one step at a time: first the corrected sentences and the new phrases to hear
 and say, each with its Hindi meaning word by word, then a few sentences to write. A spoken
 sentence is done when most of its words were heard, or after three tries. Every try is kept.
-Written answers are corrected by the model. Faculty see the answers in the call.
+Written answers are corrected by the model. An answer that changes after that must be checked again
+before the student can finish. Faculty see the answers in the call.
 
 ## Set up
 
