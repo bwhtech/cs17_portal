@@ -18,7 +18,7 @@ class CS17EnglishCall(Document):
 			CS17EnglishHomeworkLine,
 		)
 
-		character: DF.Literal["Maya", "Mohsin"]
+		character: DF.Literal["Maya", "Oscar"]
 		concern: DF.SmallText | None
 		conversation_id: DF.Data | None
 		corrections: DF.JSON | None

@@ -56,7 +56,7 @@
    "fieldname": "character",
    "fieldtype": "Select",
    "label": "Character",
-   "options": "Maya\nMohsin",
+   "options": "Maya\nOscar",
    "read_only": 1
   },
   {

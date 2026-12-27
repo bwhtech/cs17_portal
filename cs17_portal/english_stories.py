@@ -31,7 +31,7 @@ FIRST_SCENARIOS = [
 	},
 	{
 		"title": "The broken app",
-		"character": "Mohsin",
+		"character": "Oscar",
 		"story": "A shop owner uses an app to take orders. This morning the app does not open. Customers are waiting. The shop owner calls the support team and is a little angry. You work in the support team. You must stay calm, ask good questions, find the problem and say what you will do next.",
 		"opening": "Hello, support? Your app is not opening, and I have customers waiting!",
 		"task": "Play the worried shop owner. Your phone was updated last night, but say so only when asked what changed. Calm down when they are polite.",

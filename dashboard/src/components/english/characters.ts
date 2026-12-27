@@ -1,8 +1,8 @@
 import type { Component } from 'vue'
 import MayaBird from './MayaBird.vue'
-import MohsinBird from './MohsinBird.vue'
+import OscarBird from './OscarBird.vue'
 
-export type CharacterName = 'Maya' | 'Mohsin'
+export type CharacterName = 'Maya' | 'Oscar'
 export type Mood = 'asleep' | 'listening' | 'talking' | 'happy'
 
 interface Character {
@@ -14,5 +14,5 @@ interface Character {
 
 export const CHARACTERS: Record<CharacterName, Character> = {
 	Maya: { avatar: MayaBird, pronoun: 'She', color: 'violet' },
-	Mohsin: { avatar: MohsinBird, pronoun: 'He', color: 'orange' },
+	Oscar: { avatar: OscarBird, pronoun: 'He', color: 'orange' },
 }
