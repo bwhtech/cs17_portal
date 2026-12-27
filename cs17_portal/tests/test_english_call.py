@@ -417,25 +417,25 @@ class TestEnglishCall(IntegrationTestCase):
 		english_homework.play_line(call, line["name"], "student")
 		self.assertTrue(frappe.local.response.filecontent)
 
-	def test_a_story_told_by_kabir_has_his_voice_and_name_throughout(self):
+	def test_a_story_told_by_mohsin_has_his_voice_and_name_throughout(self):
 		settings = frappe.get_doc("CS17 English Settings")
 		scenario = get_todays_scenario().name
-		frappe.db.set_value(SCENARIO, scenario, "character", "Kabir")
+		frappe.db.set_value(SCENARIO, scenario, "character", "Mohsin")
 		narrate(scenario)
-		self.assertEqual(self.speak.call_args.args[1], settings.kabir_voice_id)
+		self.assertEqual(self.speak.call_args.args[1], settings.mohsin_voice_id)
 
 		frappe.set_user(self.student_user)
 		started = english_call.start_call()
-		self.assertEqual(started["voice_id"], settings.kabir_voice_id)
-		self.assertEqual(started["variables"]["tutor_name"], "Kabir")
-		self.assertEqual(english_call.get_my_english()["scenario"]["character"], "Kabir")
+		self.assertEqual(started["voice_id"], settings.mohsin_voice_id)
+		self.assertEqual(started["variables"]["tutor_name"], "Mohsin")
+		self.assertEqual(english_call.get_my_english()["scenario"]["character"], "Mohsin")
 
 		# A story can change its character later. The call that was made keeps the one it had.
 		frappe.db.set_value(SCENARIO, scenario, "character", "Maya")
 		self.save_call(started["call"])
 		english_homework.narrate_homework(started["call"])
-		self.assertEqual(self.speak.call_args.args[1], settings.kabir_voice_id)
-		self.assertEqual(english_call.get_call(started["call"])["character"], "Kabir")
+		self.assertEqual(self.speak.call_args.args[1], settings.mohsin_voice_id)
+		self.assertEqual(english_call.get_call(started["call"])["character"], "Mohsin")
 
 	def test_the_prompt_uses_only_words_a_call_gives_it(self):
 		frappe.set_user(self.student_user)
@@ -448,10 +448,10 @@ class TestEnglishCall(IntegrationTestCase):
 		frappe.db.set_value(
 			SCENARIO, {"name": ["in", stories]}, {"story_audio": "/x.mp3", "character": "Maya"}
 		)
-		frappe.db.set_value(SCENARIO, stories[0], "character", "Kabir")
+		frappe.db.set_value(SCENARIO, stories[0], "character", "Mohsin")
 
 		with patch("cs17_portal.english_stories.narrate") as narrated:
-			narrate_stories(["Kabir"])
+			narrate_stories(["Mohsin"])
 
 		narrated.assert_called_once_with(stories[0])
 

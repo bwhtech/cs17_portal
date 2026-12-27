@@ -15,7 +15,7 @@
   "services_section",
   "elevenlabs_api_key",
   "voice_id",
-  "kabir_voice_id",
+  "mohsin_voice_id",
   "column_break_services",
   "openrouter_api_key",
   "model",
@@ -88,9 +88,9 @@
   {
    "default": "zT03pEAEi0VHKciJODfn",
    "description": "A voice ID from ElevenLabs. Choose a man's voice that can speak Hindi.",
-   "fieldname": "kabir_voice_id",
+   "fieldname": "mohsin_voice_id",
    "fieldtype": "Data",
-   "label": "Kabir's voice",
+   "label": "Mohsin's voice",
    "reqd": 1
   },
   {

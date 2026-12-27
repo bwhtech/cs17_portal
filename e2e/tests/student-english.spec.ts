@@ -12,7 +12,7 @@ async function openEnglish(page: Page, state: string) {
 					scenario: {
 						name: "The lost charger",
 						title: "The lost charger",
-						character: "Kabir",
+						character: "Mohsin",
 						story: "Ravi has an exam at ten o'clock.",
 						has_audio: false,
 					},
@@ -30,8 +30,8 @@ test.describe("English call", () => {
 		await openEnglish(page, "open");
 
 		await expect(page.getByText("Ravi has an exam at ten o'clock.")).toBeVisible();
-		await expect(page.getByText("Kabir is an AI, not a person.")).toBeVisible();
-		await expect(page.getByRole("button", { name: "Call Kabir" })).toBeEnabled();
+		await expect(page.getByText("Mohsin is an AI, not a person.")).toBeVisible();
+		await expect(page.getByRole("button", { name: "Call Mohsin" })).toBeEnabled();
 	});
 
 	test("says when calls are open and offers none before that", async ({ page }) => {

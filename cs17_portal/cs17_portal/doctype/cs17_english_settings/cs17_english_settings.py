@@ -25,7 +25,7 @@ class CS17EnglishSettings(Document):
 		agent_id: DF.Data | None
 		closes_at: DF.Time
 		elevenlabs_api_key: DF.Password | None
-		kabir_voice_id: DF.Data
+		mohsin_voice_id: DF.Data
 		max_minutes: DF.Int
 		model: DF.Data
 		openrouter_api_key: DF.Password | None

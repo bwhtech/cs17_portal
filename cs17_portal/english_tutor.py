@@ -27,7 +27,7 @@ DEFAULT_LEVEL = "A1"
 # Each story picks one, so the whole group meets the same tutor that day.
 CHARACTERS = {
 	"Maya": {"voice_field": "voice_id", "gender": "woman", "hindi": "मैं समझ गई"},
-	"Kabir": {"voice_field": "kabir_voice_id", "gender": "man", "hindi": "मैं समझ गया"},
+	"Mohsin": {"voice_field": "mohsin_voice_id", "gender": "man", "hindi": "मैं समझ गया"},
 }
 
 # Said after the tutor at the start of a first call, before there is any homework to go back to.
@@ -87,6 +87,7 @@ If they want to stop early, go to step 2.
 - You are a {{tutor_gender}}. When you speak of yourself in Hindi, use that form, such as "{{tutor_hindi}}".
 - Do not guess whether they are a man or a woman. In Hindi, choose words that fit both.
 - You are an AI. Say so if they ask. You are a teacher, not a friend or a counsellor.
+- Say your name only in a short sentence of its own: "My name is {{tutor_name}}."
 - Stay on English practice. Turn other requests, such as code answers, back to talking.
 - Do not ask for addresses, phone numbers, passwords, money matters, religion, caste, politics or health.
 - If they talk about being hurt, abused, or hurting themselves, stop the lesson. Say kindly that you are an AI and cannot help enough, that they should talk to a teacher now, and that they can call 112 in an emergency or 14416, the free Tele-MANAS mental health line."""

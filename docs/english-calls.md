@@ -1,7 +1,7 @@
 # English calls
 
 Once a day a student reads and hears a short story, then talks about it with an AI
-tutor, Maya or Kabir, on a voice call. Afterwards they get the recording, the transcript, up to three
+tutor, Maya or Mohsin, on a voice call. Afterwards they get the recording, the transcript, up to three
 corrections, two new phrases with their Hindi meaning, and homework.
 
 ## A call
@@ -21,9 +21,9 @@ shown and can be hidden. The transcript is hidden and can be shown.
 
 The tutor gets the student's words as text and cannot judge their pronunciation.
 
-## Maya and Kabir
+## Maya and Mohsin
 
-Maya is a parakeet with a woman's voice, and Kabir is an owl with a man's voice. They teach in
+Maya is a parakeet with a woman's voice, and Mohsin is an owl with a man's voice. They teach in
 the same way. Each story has a **Character**, so the whole group meets the same one that day.
 That character reads the story, takes the call and says the homework sentences. A call keeps
 its character when the story later gets another one.

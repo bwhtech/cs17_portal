@@ -14,7 +14,7 @@ class CS17EnglishScenario(Document):
 	if TYPE_CHECKING:
 		from frappe.types import DF
 
-		character: DF.Literal["Maya", "Kabir"]
+		character: DF.Literal["Maya", "Mohsin"]
 		enabled: DF.Check
 		opening: DF.Data
 		story: DF.Text
