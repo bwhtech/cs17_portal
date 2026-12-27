@@ -13,7 +13,11 @@ async function openEnglish(page: Page, state: string) {
 						name: "The lost charger",
 						title: "The lost charger",
 						character: "Oscar",
-						story: "Ravi has an exam at ten o'clock.",
+						story: [
+							{ role: null, text: "Ravi has an exam at ten o'clock." },
+							{ role: "Ravi", text: "Where is my charger?" },
+						],
+						scene: { role: "Ravi", student_role: "Ravi's friend", look: "Fox" },
 						has_audio: false,
 					},
 					calls: [],
@@ -30,6 +34,8 @@ test.describe("English call", () => {
 		await openEnglish(page, "open");
 
 		await expect(page.getByText("Ravi has an exam at ten o'clock.")).toBeVisible();
+		await expect(page.getByText("Ravi", { exact: true })).toBeVisible();
+		await expect(page.getByText("Where is my charger?")).toBeVisible();
 		await expect(page.getByText("Oscar is an AI, not a person.")).toBeVisible();
 		await expect(page.getByRole("button", { name: "Call Oscar" })).toBeEnabled();
 	});

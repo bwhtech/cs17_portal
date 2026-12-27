@@ -6,8 +6,16 @@ from frappe import _
 from frappe.utils import format_time, now_datetime, nowdate, to_timedelta
 
 from cs17_portal.api import get_current_faculty, require_current_student
+from cs17_portal.english_script import split_story, without_tone
 from cs17_portal.english_stories import CALL, SCENARIO, get_todays_scenario
-from cs17_portal.english_tutor import CHARACTERS, DEFAULT_LEVEL, FIRST_WARM_UP, LEVELS
+from cs17_portal.english_tutor import (
+	CHARACTERS,
+	DEFAULT_LEVEL,
+	FIRST_WARM_UP,
+	LEVELS,
+	main_part,
+	partner_voice,
+)
 from cs17_portal.guardian import require_faculty_for_student
 
 MAX_TRIES_A_DAY = 3
@@ -28,14 +36,7 @@ def get_my_english() -> dict:
 		"opens_at": format_time(settings.opens_at, "h:mm a"),
 		"closes_at": format_time(settings.closes_at, "h:mm a"),
 		"max_minutes": settings.max_minutes,
-		"scenario": scenario
-		and {
-			"name": scenario.name,
-			"title": scenario.title,
-			"character": scenario.character,
-			"story": scenario.story,
-			"has_audio": bool(scenario.story_audio),
-		},
+		"scenario": scenario and describe_scenario(scenario),
 		"calls": list_calls(student),
 		"progress": get_progress(student),
 	}
@@ -68,6 +69,7 @@ def start_call() -> dict:
 			"student": student,
 			"scenario": scenario.name,
 			"character": scenario.character,
+			"partner": scenario.partner,
 			"level": level,
 			"started_at": now_datetime(),
 			"conversation_id": conversation["conversation_id"],
@@ -76,8 +78,8 @@ def start_call() -> dict:
 	return {
 		"call": call.name,
 		"token": conversation["token"],
-		"speed": LEVELS[level]["speed"],
 		"voice_id": settings.voice_of(scenario.character),
+		"partner_voice": partner_voice(scenario),
 		"wrap_up_after": max(30, settings.max_minutes * 60 - WRAP_UP_SECONDS),
 		"variables": {
 			"tutor_name": scenario.character,
@@ -87,9 +89,9 @@ def start_call() -> dict:
 			"level": level,
 			"level_rules": LEVELS[level]["rules"],
 			"max_words": LEVELS[level]["max_words"],
-			"story": scenario.story,
+			"story": without_tone(scenario.story),
 			"opening": scenario.opening,
-			"task": scenario.task,
+			"main_part": main_part(scenario),
 			"memory": get_memory(recent_calls),
 			"warm_up": warm_up,
 			"second_warm_up": second_warm_up,
@@ -99,9 +101,12 @@ def start_call() -> dict:
 
 
 @frappe.whitelist(methods=["POST"])
-def finish_call(call: str) -> None:
+def finish_call(call: str, dropped: bool = False) -> None:
 	if frappe.db.get_value(CALL, call, "student") != require_current_student():
 		frappe.throw(_("Call not found"), frappe.DoesNotExistError)
+	if dropped:
+		# Only the browser knows this: ElevenLabs records a lost connection as if the student hung up.
+		frappe.db.set_value(CALL, {"name": call, "status": "In Progress"}, "dropped", 1)
 	queue_save(call)
 
 
@@ -112,6 +117,7 @@ def get_call(call: str) -> dict:
 		"name": doc.name,
 		"scenario": doc.scenario,
 		"character": doc.character,
+		"partner": doc.partner,
 		"status": doc.status,
 		"started_at": doc.started_at,
 		"duration": doc.duration,
@@ -173,6 +179,25 @@ def set_call_hours(opens_at: str, closes_at: str) -> dict:
 	settings.update({"opens_at": opens_at, "closes_at": closes_at})
 	settings.save(ignore_permissions=True)
 	return get_call_hours()
+
+
+def describe_scenario(scenario) -> dict:
+	looks = {
+		row.role: frappe.get_cached_value("CS17 English Voice", row.voice, "look") for row in scenario.roles
+	}
+	return {
+		"name": scenario.name,
+		"title": scenario.title,
+		"character": scenario.character,
+		"story": [{**line, "text": without_tone(line["text"])} for line in split_story(scenario.story)],
+		"has_audio": bool(scenario.story_audio),
+		"scene": scenario.partner
+		and {
+			"role": scenario.partner,
+			"student_role": scenario.student_role,
+			"look": looks[scenario.partner],
+		},
+	}
 
 
 def call_state(student: str, settings, scenario: "frappe._dict | None") -> str:

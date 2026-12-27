@@ -26,6 +26,7 @@ class CS17EnglishCall(Document):
 		duration: DF.Int
 		homework: DF.Table[CS17EnglishHomeworkLine]
 		level: DF.Data | None
+		partner: DF.Data | None
 		praise: DF.SmallText | None
 		recording: DF.Attach | None
 		remember: DF.SmallText | None

@@ -13,9 +13,11 @@ from frappe.utils import cstr
 from cs17_portal.api import VOICE_NOTE_EXTENSIONS, require_current_student
 from cs17_portal.english_call import describe_line, get_readable_call, send_audio
 from cs17_portal.english_review import ask_model, queue_safety_alert
-from cs17_portal.english_stories import CALL, STORY_SPEED, attach_audio
-from cs17_portal.english_tutor import VOICE_MODEL
+from cs17_portal.english_stories import CALL, attach_audio
 
+# Students copy these sentences, so they are said evenly and a little slowly. Only this model has a speed.
+SENTENCE_MODEL = "eleven_flash_v2_5"
+SENTENCE_SPEED = 0.85
 GOOD_MATCH = 0.8
 # One word in this many may be missing, because speech recognition mishears too.
 WORDS_FOR_EACH_MISS = 6
@@ -102,7 +104,7 @@ def narrate_homework(call: str) -> None:
 	voice_id = frappe.get_cached_doc("CS17 English Settings").voice_of(doc.character)
 	for row in doc.homework:
 		if row.kind == "Say" and not row.audio:
-			audio = get_elevenlabs().speak(row.sentence, voice_id, VOICE_MODEL, STORY_SPEED)
+			audio = get_elevenlabs().speak(row.sentence, voice_id, SENTENCE_MODEL, SENTENCE_SPEED)
 			row.db_set("audio", attach_audio(doc, f"english-line-{row.name}.mp3", audio))
 
 

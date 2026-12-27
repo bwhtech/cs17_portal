@@ -9,7 +9,7 @@
 					{{ scenario.title }}
 				</h2>
 			</div>
-			<p class="text-p-lg leading-relaxed text-ink-gray-8">{{ scenario.story }}</p>
+			<StoryText :lines="scenario.story" class="text-p-lg leading-relaxed text-ink-gray-8" />
 			<AudioPlayer
 				v-if="scenario.has_audio"
 				:src="storyAudioUrl(scenario.name)"
@@ -61,6 +61,7 @@ import { Button, ErrorMessage } from 'frappe-ui'
 import AudioPlayer from '@/components/common/AudioPlayer.vue'
 import { storyAudioUrl, type EnglishScenario, type MyEnglish } from './english'
 import { CHARACTERS } from './characters'
+import StoryText from './StoryText.vue'
 
 const props = defineProps<{
 	english: MyEnglish

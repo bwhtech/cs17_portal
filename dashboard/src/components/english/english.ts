@@ -1,4 +1,4 @@
-import type { CharacterName } from './characters'
+import type { CharacterName, FriendName } from './characters'
 
 export interface EnglishCallRow {
 	name: string
@@ -14,12 +14,26 @@ export interface EnglishCallRow {
 	suggested_level?: string | null
 }
 
+/** A line without a role is told by the tutor. */
+export interface StoryLine {
+	role: string | null
+	text: string
+}
+
+/** The person the student talks to in the call, and who the student is then. */
+export interface Scene {
+	role: string
+	student_role: string
+	look: FriendName
+}
+
 export interface EnglishScenario {
 	name: string
 	title: string
 	character: CharacterName
-	story: string
+	story: StoryLine[]
 	has_audio: boolean
+	scene: Scene | null
 }
 
 export interface MyEnglish {
@@ -48,8 +62,10 @@ export interface HomeworkLine {
 
 export interface EnglishCallDetail extends EnglishCallRow {
 	character: CharacterName
+	/** The person the tutor played, if there was a scene. */
+	partner: string | null
 	has_recording: boolean
-	transcript: { role: 'user' | 'agent'; text: string; at: number }[]
+	transcript: { role: 'user' | 'agent'; is_partner: boolean; text: string; at: number }[]
 	praise: string | null
 	corrections: { said: string; better: string; why: string }[]
 	words: { word: string; meaning: string }[]

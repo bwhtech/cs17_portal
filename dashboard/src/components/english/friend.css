@@ -1,0 +1,172 @@
+.posture,
+.breath,
+.body {
+	transform-origin: 110px 183px;
+}
+.paw {
+	transform-origin: 148px 141px;
+}
+.blink {
+	transform-origin: 0 -15px;
+}
+.mouth {
+	transform-origin: 0 5px;
+	transform: scaleY(0);
+}
+.rest,
+.joy,
+.grin {
+	opacity: 0;
+}
+[data-mood='asleep'] .posture {
+	transform: rotate(-3deg) scaleY(0.95);
+}
+[data-mood='asleep'] .rest,
+[data-mood='happy'] .joy,
+[data-mood='happy'] .grin,
+[data-mood='talking'] .grin,
+[data-mood='asleep'] .grin {
+	opacity: 1;
+}
+[data-mood='asleep'] .awake,
+[data-mood='happy'] .awake,
+[data-mood='happy'] .smile,
+[data-mood='talking'] .smile,
+[data-mood='asleep'] .smile {
+	opacity: 0;
+}
+[data-mood='happy'] .mouth {
+	transform: scaleY(1);
+}
+[data-mood='talking'] .mouth {
+	transform: scaleY(0.65);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+	.posture,
+	.body,
+	.paw {
+		transition: transform 240ms cubic-bezier(0.23, 1, 0.32, 1);
+	}
+	.breath {
+		animation: breathe 4.1s ease-in-out infinite;
+	}
+	.rest,
+	.joy,
+	.awake,
+	.smile,
+	.grin {
+		transition: opacity 160ms ease;
+	}
+	.mouth {
+		transition: transform 180ms ease;
+	}
+	[data-mood='talking'] .mouth {
+		transform: scaleY(clamp(0, var(--voice, 0), 1));
+		transition-duration: 55ms;
+		transition-timing-function: linear;
+	}
+	.blink {
+		animation: blink 8.6s linear infinite;
+	}
+	[data-mood='listening'] .body {
+		animation: attend 10s ease-in-out 260ms infinite;
+	}
+	[data-mood='talking'] .body {
+		animation: nod 3.8s ease-in-out 260ms infinite;
+	}
+	[data-mood='talking'] .paw {
+		animation: gesture 6.6s ease-in-out 260ms infinite;
+	}
+	[data-mood='happy'] .paw {
+		animation: wave 1.45s ease-in-out 260ms;
+	}
+}
+@keyframes breathe {
+	0%,
+	100% {
+		transform: scaleY(1);
+	}
+	46% {
+		transform: scaleY(1.015);
+	}
+}
+@keyframes blink {
+	0%,
+	28%,
+	31%,
+	78%,
+	81%,
+	100% {
+		transform: scaleY(1);
+	}
+	29.4%,
+	79.4% {
+		transform: scaleY(0.12);
+	}
+}
+@keyframes attend {
+	0%,
+	12%,
+	39%,
+	100% {
+		transform: rotate(0);
+	}
+	21%,
+	29% {
+		transform: rotate(2.6deg);
+	}
+}
+@keyframes nod {
+	0%,
+	28%,
+	56%,
+	88%,
+	100% {
+		transform: rotate(0);
+	}
+	12% {
+		transform: rotate(-1.6deg) scaleY(0.978);
+	}
+	44% {
+		transform: rotate(1deg) scaleY(0.99);
+	}
+	69% {
+		transform: rotate(-1.2deg) scaleY(0.982);
+	}
+	77% {
+		transform: rotate(-0.5deg) scaleY(0.995);
+	}
+}
+@keyframes gesture {
+	0%,
+	13%,
+	39%,
+	100% {
+		transform: rotate(0);
+	}
+	23% {
+		transform: translateX(6px) rotate(-32deg);
+	}
+	28% {
+		transform: translateX(4px) rotate(-24deg);
+	}
+	31% {
+		transform: translateX(5px) rotate(-27deg);
+	}
+}
+@keyframes wave {
+	0%,
+	100% {
+		transform: rotate(0);
+	}
+	33% {
+		transform: translateX(15px) rotate(-78deg);
+	}
+	50% {
+		transform: translateX(11px) rotate(-51deg);
+	}
+	67% {
+		transform: translateX(15px) rotate(-73deg);
+	}
+}

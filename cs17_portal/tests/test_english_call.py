@@ -12,7 +12,7 @@ from frappe.utils import add_to_date, now_datetime
 from cs17_portal import english_call, english_homework, english_review
 from cs17_portal.elevenlabs import ElevenLabs
 from cs17_portal.english_stories import CALL, SCENARIO, get_todays_scenario, narrate, narrate_stories
-from cs17_portal.english_tutor import FIRST_MESSAGE, PROMPT
+from cs17_portal.english_tutor import FIRST_MESSAGE, PROMPT, main_part
 from cs17_portal.tests.test_ai_grading import ai_reply
 from cs17_portal.tests.test_api import make_cohort, make_profile, make_user
 
@@ -80,6 +80,7 @@ class TestEnglishCall(IntegrationTestCase):
 			"get_conversation": lambda *args: CONVERSATION,
 			"get_recording": lambda *args: b"ID3 recording",
 			"speak": lambda *args: b"ID3 tutor",
+			"speak_together": lambda *args: b"ID3 story",
 			"write_down": lambda *args: self.heard,
 		}.items():
 			patcher = patch.object(ElevenLabs, method, side_effect=fake)
@@ -144,8 +145,9 @@ class TestEnglishCall(IntegrationTestCase):
 		started = english_call.start_call()
 
 		self.assertEqual(started["variables"]["first_name"], "Aarav")
-		self.assertEqual(started["variables"]["story"], get_todays_scenario().story)
-		self.assertEqual(started["speed"], 0.8)
+		self.assertEqual(started["variables"]["level"], "Pre-A1")
+		self.assertIn("slowly", started["variables"]["level_rules"])
+		self.assertEqual(started["variables"]["opening"], get_todays_scenario().opening)
 		self.start_conversation.assert_called_once_with("agent-1", self.student)
 
 	def test_no_call_starts_outside_the_daily_hour(self):
@@ -175,6 +177,13 @@ class TestEnglishCall(IntegrationTestCase):
 		self.get_conversation.side_effect = lambda *args: {**CONVERSATION, "status": "failed"}
 
 		self.save_call(self.start_call())
+
+		self.assertEqual(self.state(), "open")
+
+	def test_a_lost_connection_does_not_use_up_the_day(self):
+		call = self.start_call()
+		english_call.finish_call(call, dropped=True)
+		self.save_call(call)
 
 		self.assertEqual(self.state(), "open")
 
@@ -316,10 +325,17 @@ class TestEnglishCall(IntegrationTestCase):
 
 		config = self.save_agent.call_args.args[1]
 		self.assertEqual(config["conversation_config"]["conversation"]["max_duration_seconds"], 300)
+		tools = config["conversation_config"]["agent"]["prompt"]["tools"]
+		self.assertEqual(
+			[tool["name"] for tool in tools], ["end_call", "skip_turn", "open_scene", "close_scene"]
+		)
 
 	def test_every_scenario_is_ready_to_use(self):
-		for scenario in frappe.get_all(SCENARIO, fields=["story", "opening", "task"]):
-			self.assertTrue(scenario.story and scenario.opening and scenario.task)
+		for name in frappe.get_all(SCENARIO, pluck="name"):
+			scenario = frappe.get_doc(SCENARIO, name)
+			scenario.validate()
+			self.assertTrue(scenario.opening and scenario.task and scenario.partner)
+			self.assertNotIn("{", main_part(scenario))
 
 	def test_a_call_leaves_sentences_to_say_and_a_writing_task(self):
 		call = self.start_call()
@@ -419,12 +435,12 @@ class TestEnglishCall(IntegrationTestCase):
 
 	def test_a_story_told_by_oscar_has_his_voice_and_name_throughout(self):
 		settings = frappe.get_doc("CS17 English Settings")
-		scenario = get_todays_scenario().name
-		frappe.db.set_value(SCENARIO, scenario, "character", "Oscar")
+		story = self.make_story(character="Oscar")
+		scenario = story.name
 		narrate(scenario)
-		self.assertEqual(self.speak.call_args.args[1], settings.oscar_voice_id)
+		self.assertEqual(self.speak_together.call_args.args[0][0]["voice_id"], settings.oscar_voice_id)
 
-		frappe.set_user(self.student_user)
+		self.play_today(story)
 		started = english_call.start_call()
 		self.assertEqual(started["voice_id"], settings.oscar_voice_id)
 		self.assertEqual(started["variables"]["tutor_name"], "Oscar")
@@ -455,10 +471,101 @@ class TestEnglishCall(IntegrationTestCase):
 
 		narrated.assert_called_once_with(stories[0])
 
+	def make_story(self, **values) -> "frappe.model.document.Document":
+		return frappe.get_doc(
+			{
+				"doctype": SCENARIO,
+				"title": "The late bus",
+				"character": "Maya",
+				"story": "Asha waits. [tense] No bus!\nDriver: [angry] Get in, quick!",
+				"roles": [{"role": "Driver", "voice": "Man"}],
+				"opening": "Who is late?",
+				"partner": "Driver",
+				"student_role": "Asha",
+				"partner_line": "[angry] Where is your ticket?",
+				"task": "The driver calms down.",
+				**values,
+			}
+		).insert()
+
+	def play_today(self, story) -> dict:
+		frappe.db.set_value(SCENARIO, {"name": ["!=", story.name]}, "enabled", 0)
+		frappe.set_user(self.student_user)
+		return english_call.get_my_english()["scenario"]
+
+	def test_each_person_in_a_story_has_a_voice_and_a_tone(self):
+		story = self.make_story()
+
+		narrate(story.name)
+
+		tutor, driver = self.speak_together.call_args.args[0]
+		self.assertTrue(tutor["text"].endswith("Asha waits. [tense] No bus!"))
+		self.assertTrue(driver["text"].endswith("[angry] Get in, quick!"))
+		self.assertEqual(driver["voice_id"], frappe.db.get_value("CS17 English Voice", "Man", "voice_id"))
+		self.assertNotEqual(tutor["voice_id"], driver["voice_id"])
+
+	def test_students_read_who_speaks_but_not_the_tone(self):
+		shown = self.play_today(self.make_story())
+
+		self.assertEqual(
+			shown["story"],
+			[{"role": None, "text": "Asha waits. No bus!"}, {"role": "Driver", "text": "Get in, quick!"}],
+		)
+		self.assertEqual(shown["scene"], {"role": "Driver", "student_role": "Asha", "look": "Bear"})
+
+	def test_the_person_in_the_scene_has_a_voice_of_their_own_in_the_call(self):
+		self.play_today(self.make_story())
+
+		started = english_call.start_call()
+
+		self.assertNotEqual(started["partner_voice"]["voice_id"], started["voice_id"])
+		self.assertIn("<Partner>[angry] Where is your ticket?</Partner>", started["variables"]["main_part"])
+		self.assertEqual(english_call.get_call(started["call"])["partner"], "Driver")
+
+	def test_a_story_without_a_scene_is_only_talked_about(self):
+		self.assertIsNone(
+			self.play_today(self.make_story(partner=None, student_role=None, partner_line=None))["scene"]
+		)
+
+		started = english_call.start_call()
+
+		self.assertIsNone(started["partner_voice"])
+		self.assertNotIn("open_scene", started["variables"]["main_part"])
+
+	def test_a_person_without_a_voice_is_refused(self):
+		self.assertRaisesRegex(frappe.ValidationError, "Driver", self.make_story, roles=[])
+		self.assertRaises(frappe.ValidationError, self.make_story, partner="Conductor")
+
+	def test_a_story_is_read_again_only_when_it_sounds_different(self):
+		self.make_story()
+		story = frappe.get_doc(SCENARIO, "The late bus")
+
+		story.task = "The driver laughs."
+		story.save()
+		self.assertFalse(story.sounds_different())
+		story.roles[0].voice = "Young man"
+		story.save()
+		self.assertTrue(story.sounds_different())
+
+	def test_the_transcript_says_who_the_tutor_was(self):
+		turn = "[warmly] Good! <Partner>[worried] Hello, support?</Partner>"
+		self.get_conversation.side_effect = lambda *args: {
+			**CONVERSATION,
+			"transcript": [{"role": "agent", "message": turn, "time_in_call_secs": 1}],
+		}
+		call = self.start_call()
+
+		english_review.save_call(call)
+
+		self.assertEqual(
+			[(line["text"], line["is_partner"]) for line in english_call.get_call(call)["transcript"]],
+			[("Good!", False), ("Hello, support?", True)],
+		)
+
 	def test_a_new_voice_replaces_the_story_audio(self):
-		scenario = get_todays_scenario().name
+		scenario = self.make_story().name
 		narrate(scenario)
-		self.speak.side_effect = lambda *args: b"ID3 new voice"
+		self.speak_together.side_effect = lambda *args: b"ID3 new voice"
 
 		narrate(scenario)
 

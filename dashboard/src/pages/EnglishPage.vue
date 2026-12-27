@@ -41,6 +41,8 @@
 					:max-minutes="english.data.max_minutes"
 					:tutor-is-speaking="tutorIsSpeaking"
 					:is-muted="isMuted"
+					:is-in-scene="isInScene"
+					:scene-change="sceneChange"
 					:levels="levels"
 					@mute="toggleMute"
 					@end="hangUp"
@@ -88,6 +90,8 @@ const {
 	lines,
 	seconds,
 	error,
+	isInScene,
+	sceneChange,
 	levels,
 	start,
 	toggleMute,

@@ -12,10 +12,16 @@
   "enabled",
   "character",
   "story",
+  "roles",
   "story_audio",
   "tutor_section",
   "opening",
-  "task"
+  "task",
+  "scene_section",
+  "partner",
+  "student_role",
+  "column_break_scene",
+  "partner_line"
  ],
  "fields": [
   {
@@ -36,7 +42,7 @@
   },
   {
    "default": "Maya",
-   "description": "Who reads the story and takes the call. Pick the one who fits the part they play.",
+   "description": "The tutor who reads the story and takes the call. In the scene, a man's and a woman's voice are easier to tell apart.",
    "fieldname": "character",
    "fieldtype": "Select",
    "in_list_view": 1,
@@ -46,11 +52,17 @@
    "reqd": 1
   },
   {
-   "description": "The whole group reads and hears this before the call. Keep it under 120 easy words.",
+   "description": "The whole group reads and hears this before the call. Keep it under 120 easy words. To let a person speak, start a line with their name: <b>Shop owner: [worried] My app is not opening!</b> Words in square brackets tell the voice how to say it. Students do not see them.",
    "fieldname": "story",
    "fieldtype": "Text",
    "label": "Story or situation",
    "reqd": 1
+  },
+  {
+   "fieldname": "roles",
+   "fieldtype": "Table",
+   "label": "People in the story",
+   "options": "CS17 English Role"
   },
   {
    "description": "Made once when the story is saved, then played to everyone.",
@@ -66,24 +78,57 @@
    "label": "In the call"
   },
   {
-   "description": "What the tutor says right after hello.",
+   "description": "What the tutor asks after the warm-up, before the scene.",
    "fieldname": "opening",
    "fieldtype": "Data",
-   "label": "First question",
+   "label": "Question about the story",
    "length": 200,
    "reqd": 1
   },
   {
    "fieldname": "task",
    "fieldtype": "Small Text",
-   "label": "What the tutor does",
-   "reqd": 1
+   "label": "What happens in the call",
+   "reqd": 1,
+   "description": "With a scene: how the person behaves and how it ends. Without one: what the tutor talks about."
+  },
+  {
+   "fieldname": "scene_section",
+   "fieldtype": "Section Break",
+   "label": "Scene",
+   "description": "After the question, the student acts a scene with one person from the story. Leave it empty to only talk about the story."
+  },
+  {
+   "fieldname": "partner",
+   "fieldtype": "Data",
+   "label": "The student talks to",
+   "length": 60,
+   "description": "One of the people in the story."
+  },
+  {
+   "fieldname": "student_role",
+   "fieldtype": "Data",
+   "label": "The student is",
+   "length": 60,
+   "mandatory_depends_on": "partner",
+   "description": "Such as: a support engineer."
+  },
+  {
+   "fieldname": "column_break_scene",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "partner_line",
+   "fieldtype": "Small Text",
+   "label": "The person's first words",
+   "mandatory_depends_on": "partner",
+   "description": "Such as: [worried] Hello, support? My app is not opening!"
   }
  ],
  "grid_page_length": 50,
  "link_display_mode": "Search",
  "links": [],
- "modified": "2026-12-27 19:40:00.000000",
+ "modified": "2026-12-28 09:00:00.000000",
  "modified_by": "Administrator",
  "module": "CS17 Portal",
  "name": "CS17 English Scenario",

@@ -9,7 +9,7 @@
 				:aria-label="`Call with ${scenario.character}`"
 				tabindex="-1"
 				:style="{
-					'--glow': `var(--surface-${color}-2)`,
+					'--glow': `var(--surface-${partner?.color ?? tutor.color}-2)`,
 					'--tutor': `var(--ink-${color}-7)`,
 				}"
 				class="room fixed inset-0 z-50 flex flex-col bg-surface-base outline-none"
@@ -46,24 +46,56 @@
 				<main
 					class="flex min-h-0 flex-1 flex-col items-center overflow-y-auto overscroll-contain"
 				>
+					<SceneChange
+						v-if="sceneChange"
+						:key="sceneChange"
+						class="my-auto shrink-0"
+						:partner="partner"
+						:tutor-name="scenario.character"
+					/>
 					<div
+						v-else
 						class="dialogue my-auto flex w-full shrink-0 flex-col items-center gap-4 py-4 sm:gap-6"
 					>
-						<TutorStage :character="scenario.character" :levels="levels" :mood="mood" />
-
+						<p
+							v-if="partner"
+							class="flex max-w-full items-center gap-2 px-5 text-center text-md text-ink-teal-7 sm:text-lg"
+						>
+							<span class="lucide-user-round size-4 shrink-0" aria-hidden="true" />
+							<span class="min-w-0 text-balance break-words">
+								You are:
+								<strong class="font-semibold">{{ partner.student_role }}</strong>
+							</span>
+						</p>
+						<TutorStage
+							:character="scenario.character"
+							:partner="partner"
+							:helping="isHelping"
+							:levels="levels"
+							:mood="mood"
+						/>
 						<div class="w-full max-w-3xl space-y-3 px-5 text-center sm:space-y-5">
-							<p
-								class="inline-flex items-center gap-2 text-lg-medium"
-								:class="turn.color"
+							<div
+								class="flex flex-wrap items-center justify-center gap-x-3 gap-y-1 text-lg-medium"
 								aria-live="polite"
 							>
-								<span aria-hidden="true" class="size-5" :class="turn.icon" />
-								{{ turn.label }}
-							</p>
+								<p
+									class="flex min-w-0 items-center gap-2 text-balance break-words"
+									:class="turn.color"
+								>
+									<span
+										v-if="turn.icon"
+										aria-hidden="true"
+										class="size-5 shrink-0"
+										:class="turn.icon"
+									/>
+									{{ turn.label }}
+								</p>
+							</div>
 							<SpokenCaption
-								v-if="tutorLine"
-								:key="tutorLine.id"
-								:text="tutorLine.text"
+								v-if="spokenLine"
+								:key="spokenLine.id"
+								:text="spokenLine.text"
 								:is-speaking="tutorIsSpeaking"
 							/>
 							<p
@@ -89,9 +121,10 @@
 									aria-hidden="true"
 								/>{{ scenario.title }}
 							</h2>
-							<p class="mt-2 text-p-md leading-relaxed text-ink-gray-8">
-								{{ scenario.story }}
-							</p>
+							<StoryText
+								:lines="scenario.story"
+								class="mt-2 text-p-md leading-relaxed text-ink-gray-8"
+							/>
 						</section>
 						<section
 							v-if="showTranscript"
@@ -102,6 +135,7 @@
 							<SpokenLines
 								v-if="lines.length"
 								:lines="lines"
+								:partner="scenario.scene?.role"
 								:character="scenario.character"
 							/>
 							<p v-else class="text-p-sm text-ink-gray-5">Nothing said yet.</p>
@@ -141,10 +175,14 @@ import type { SpokenLine, VoiceLevels } from '@/composables/useEnglishCall'
 import { clock, type EnglishScenario } from './english'
 import SpokenCaption from './SpokenCaption.vue'
 import SpokenLines from './SpokenLines.vue'
+import StoryText from './StoryText.vue'
+import SceneChange from './SceneChange.vue'
 import TutorStage from './TutorStage.vue'
-import { CHARACTERS, type Mood } from './characters'
+import { CHARACTERS, FRIENDS, type Mood } from './characters'
 
 const props = defineProps<{
+	isInScene: boolean
+	sceneChange: 'scene' | 'lesson' | null
 	status: 'idle' | 'connecting' | 'live'
 	scenario: EnglishScenario
 	lines: SpokenLine[]
@@ -160,7 +198,14 @@ const emit = defineEmits<{ mute: []; end: [] }>()
 const showStory = ref(true)
 const showTranscript = ref(false)
 
-const color = computed(() => CHARACTERS[props.scenario.character].color)
+const tutor = computed(() => CHARACTERS[props.scenario.character])
+const partner = computed(() => {
+	const scene = props.isInScene && props.scenario.scene
+	return scene ? { ...scene, ...FRIENDS[scene.look] } : undefined
+})
+const isHelping = computed(() => Boolean(partner.value) && spokenLine.value?.who === 'tutor')
+const speakingPartner = computed(() => (isHelping.value ? undefined : partner.value))
+const color = computed(() => speakingPartner.value?.color ?? tutor.value.color)
 
 /** Follows the turns, not the loudness, so that the face stays calm inside a sentence. */
 const mood = computed<Mood>(() => {
@@ -169,15 +214,21 @@ const mood = computed<Mood>(() => {
 })
 
 const turn = computed(() => {
-	if (!tutorLine.value)
+	if (!spokenLine.value && !firstLine.value)
 		return {
 			label: `Calling ${props.scenario.character}…`,
 			icon: 'lucide-phone-call',
 			color: 'text-[color:var(--tutor)]',
 		}
+	if (!spokenLine.value && !props.tutorIsSpeaking)
+		return {
+			label: speakingPartner.value?.role ?? props.scenario.character,
+			icon: '',
+			color: 'text-[color:var(--tutor)]',
+		}
 	if (props.tutorIsSpeaking)
 		return {
-			label: `${props.scenario.character} is talking`,
+			label: `${speakingPartner.value?.role ?? props.scenario.character} is talking`,
 			icon: 'lucide-audio-lines',
 			color: 'text-[color:var(--tutor)]',
 		}
@@ -186,9 +237,20 @@ const turn = computed(() => {
 	return { label: 'Your turn. Take your time.', icon: 'lucide-mic', color: 'text-ink-teal-7' }
 })
 
-/** The last sentence stays on the screen, because the student often has to repeat it. */
-const tutorLine = computed(() => props.lines.findLast((line) => line.who === 'tutor'))
-const myLine = computed(() => props.lines.findLast((line) => line.who === 'me'))
+/** Keep the last sentence for practice, but never carry it across a change of scene. */
+const firstLine = ref(0)
+watch(
+	() => props.sceneChange,
+	(to) => {
+		if (to) firstLine.value = props.lines.length
+	},
+)
+const spokenLine = computed(() =>
+	props.lines.findLast((line, i) => i >= firstLine.value && line.who !== 'me'),
+)
+const myLine = computed(() =>
+	props.lines.findLast((line, i) => i >= firstLine.value && line.who === 'me'),
+)
 
 const room = useTemplateRef('room')
 watch(
@@ -196,6 +258,7 @@ watch(
 	async (isOpen) => {
 		setPageInert(isOpen)
 		if (isOpen) {
+			firstLine.value = 0
 			showStory.value = true
 			showTranscript.value = false
 		}

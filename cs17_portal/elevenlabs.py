@@ -2,6 +2,8 @@ import requests
 
 API_URL = "https://api.elevenlabs.io/v1"
 TIMEOUT_SECONDS = 30
+# Making a whole story takes longer than one sentence.
+STORY_TIMEOUT_SECONDS = 120
 
 
 class ElevenLabs:
@@ -42,6 +44,11 @@ class ElevenLabs:
 		body = {"text": text, "model_id": model, "voice_settings": {"speed": speed}}
 		return self.send("POST", f"text-to-speech/{voice_id}", json=body).content
 
+	def speak_together(self, lines: list[dict]) -> bytes:
+		"""One recording in which each line has a voice of its own and can carry a tone, such as [worried]."""
+		body = {"model_id": "eleven_v4", "inputs": lines}
+		return self.send("POST", "text-to-dialogue", json=body, timeout=STORY_TIMEOUT_SECONDS).content
+
 	def write_down(self, audio: bytes, file_name: str) -> str:
 		response = self.send(
 			"POST",
@@ -54,12 +61,12 @@ class ElevenLabs:
 	def request(self, method: str, path: str, **kwargs) -> dict:
 		return self.send(method, path, **kwargs).json()
 
-	def send(self, method: str, path: str, **kwargs) -> requests.Response:
+	def send(self, method: str, path: str, timeout: int = TIMEOUT_SECONDS, **kwargs) -> requests.Response:
 		response = requests.request(
 			method,
 			f"{API_URL}/{path}",
 			headers={"xi-api-key": self.api_key},
-			timeout=TIMEOUT_SECONDS,
+			timeout=timeout,
 			**kwargs,
 		)
 		if not response.ok:

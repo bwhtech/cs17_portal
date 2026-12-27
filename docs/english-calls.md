@@ -8,12 +8,15 @@ corrections, two new phrases with their Hindi meaning, and homework.
 
 1. **Warm up.** The student says two sentences after the tutor. They come from the last homework,
    those not yet said well first.
-2. **Talk** about the story. After a mistake the tutor says the right sentence and the student
-   repeats it, in small pieces if it is hard. When the student speaks Hindi, the tutor builds the
-   English sentence with them piece by piece, with the meaning of each piece, and explains
-   for as long as they ask.
-3. **End.** 75 seconds before the time is up, the tutor teaches two new phrases, also to a student
-   who made no mistake, and says what the homework is.
+2. **Talk** about the story, first one question with the tutor.
+3. **The scene.** The student talks to one person from the story, such as the shop owner, and is
+   somebody too, such as a support engineer. See below.
+4. **End.** 75 seconds before the time is up, the tutor teaches two new phrases, also to a student
+   who made no mistake, says what the homework is, and hangs up.
+
+In every part, after a mistake the tutor says the right sentence and the student repeats it, in
+small pieces if it is hard. When the student speaks Hindi, the tutor builds the English sentence
+with them piece by piece, with the meaning of each piece, and explains for as long as they ask.
 
 The call fills the screen. The waves move with both voices,
 and the tutor's last sentence stays in large letters so that the student can repeat it. The story is
@@ -21,11 +24,23 @@ shown and can be hidden. The transcript is hidden and can be shown.
 
 The tutor gets the student's words as text and cannot judge their pronunciation.
 
+## The scene
+
+The tutor says who comes next. Then nobody talks for about three seconds, the microphone is off,
+and the page says "Now you are talking to Shop owner. You are: a support engineer". After that the
+person from the story is on the screen, with a drawing, a colour and a voice of their own. When the
+student needs help, the tutor comes back for a moment, next to that person. At the end the page
+says "Back with Maya".
+
+The tutor and the person are one AI with two voices. It opens and closes the scene with the tools
+`open_scene` and `close_scene`, which run in the browser, and puts the person's words between
+`<Partner>` marks. The student sees neither these marks nor those for the tone.
+
 ## Maya and Oscar
 
 Maya is a parakeet with a woman's voice, and Oscar is an owl with a man's voice. They teach in
 the same way. Each story has a **Character**, so the whole group meets the same one that day.
-That character reads the story, takes the call and says the homework sentences. A call keeps
+That character tells the story, takes the call and says the homework sentences. A call keeps
 its character when the story later gets another one.
 
 Their voices are in **CS17 English Settings**. When a voice or a story's character changes, the
@@ -33,6 +48,14 @@ stories concerned are read out again.
 
 A new character needs an entry in `CHARACTERS` in `english_tutor.py` and in `characters.ts`, a
 drawing, a voice field in the settings, and the option in the two **Character** fields.
+
+## The voices of the people
+
+**CS17 English Voice** is the collection: a name, an ElevenLabs voice and a look (cat, fox, elephant
+or bear). Four come with the app. To add one, add the voice to your voices in ElevenLabs, then make
+a record with its voice ID. When the voice ID changes, the stories that use it are read out again.
+
+A new look needs a drawing, an entry in `FRIENDS` in `characters.ts` and the option in **Look**.
 
 ## Homework
 
@@ -62,6 +85,13 @@ Creator 10. More callers than that wait in a queue.
 enabled one that was used longest ago. The story is read out once, when it is saved, and
 that audio is played to everyone.
 
+- To let a person speak in the story, start a line with their name: `Shop owner: My app is not
+  opening!` Add each person to **People in the story**, with a voice.
+- Words in square brackets are the tone: `[worried] Hello, support?` They are not shown or read out.
+- **Scene** says whom the student talks to, who the student is, and the person's first words.
+  Without it, the student only talks with the tutor.
+- Give the tutor and that person voices that are easy to tell apart, such as a woman's and a man's.
+
 ## Levels
 
 Faculty set a student's level (Pre-A1 to B1) on the student's page. It sets how fast the tutor
@@ -88,9 +118,10 @@ OpenRouter. When the call ends, `english_review.save_call` fetches the record an
 `english_review.review_call` writes the review and the homework. A job every five minutes picks up calls whose
 browser was closed.
 
-The voice is Flash v2.5, because it can say Hindi and can be slowed down for beginners.
-ElevenLabs allows it only for an agent whose language is not English, so the agent is set to
-Hindi. It understands and speaks both. If the model on OpenRouter fails in a call, a model
+The voice in a call is Eleven v4 Turbo, and the story is read with Eleven v4, because both can act: they
+follow the tone marks. They have no speed setting, so slow speech is asked for in words. The
+homework sentences use Flash v2.5, which can be slowed down. The agent's language is Hindi. It
+understands and speaks both Hindi and English. If the model on OpenRouter fails in a call, a model
 hosted by ElevenLabs takes over, so that the call does not drop.
 
 The transcript comes from speech recognition, which can mishear a word or hide a mistake. The

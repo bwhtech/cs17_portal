@@ -1,14 +1,15 @@
 import { onBeforeUnmount, ref, shallowRef } from 'vue'
 import { useCall } from 'frappe-ui'
-import type { VoiceConversation } from '@elevenlabs/client'
+import type { SupportedVoice, VoiceConversation } from '@elevenlabs/client'
 import { frappeErrorMessage } from '@/lib/frappeError'
 import { trySubmit } from '@/lib/trySubmit'
 
 interface StartedCall {
 	call: string
 	token: string
-	speed: number
 	voice_id: string
+	/** The second voice, for the person in the scene. */
+	partner_voice: SupportedVoice | null
 	/** Seconds into the call when the tutor should start to finish. */
 	wrap_up_after: number
 	variables: Record<string, string | number>
@@ -16,7 +17,7 @@ interface StartedCall {
 
 export interface SpokenLine {
 	id: number
-	who: 'tutor' | 'me'
+	who: 'tutor' | 'partner' | 'me'
 	text: string
 }
 
@@ -30,6 +31,10 @@ export interface VoiceLevels {
 
 // The tutor pauses for up to 1.2 seconds inside a sentence. The turn is the student's only after that.
 const PAUSE_MS = 1300
+/** Long enough to read who comes next. Nobody talks and the microphone is off. */
+const CHANGE_MS = { scene: 2600, lesson: 1600 }
+// The tutor puts this around the words of the person they play. The page never shows it.
+const PARTNER_WORDS = /<Partner>([\s\S]*?)(?:<\/Partner>|$)/
 const NO_ANSWER = 'The tutor did not pick up. Try again in a minute.'
 
 export function useEnglishCall(onEnded: () => void) {
@@ -39,6 +44,8 @@ export function useEnglishCall(onEnded: () => void) {
 	const lines = ref<SpokenLine[]>([])
 	const seconds = ref(0)
 	const error = ref('')
+	const isInScene = ref(false)
+	const sceneChange = ref<'scene' | 'lesson' | null>(null)
 
 	const conversation = shallowRef<VoiceConversation>()
 	let callName = ''
@@ -51,7 +58,7 @@ export function useEnglishCall(onEnded: () => void) {
 		method: 'POST',
 		immediate: false,
 	})
-	const finishCall = useCall<null, { call: string }>({
+	const finishCall = useCall<null, { call: string; dropped: boolean }>({
 		url: '/api/v2/method/cs17_portal.english_call.finish_call',
 		method: 'POST',
 		immediate: false,
@@ -64,12 +71,15 @@ export function useEnglishCall(onEnded: () => void) {
 		lines.value = []
 		seconds.value = 0
 		isMuted.value = false
+		isInScene.value = false
 		// Asked for first, so a blocked microphone does not use up one of the day's tries.
 		if (!(await canUseMicrophone())) return fail('Allow the microphone, then start again.')
 
 		const started = await trySubmit(startCall, {})
 		if (!started) return fail(frappeErrorMessage(startCall.error, NO_ANSWER))
 		callName = started.call
+		// The tutor talks first. Without this the page says "Your turn" until the first sound.
+		tutorIsSpeaking.value = true
 		try {
 			await connect(started)
 		} catch {
@@ -84,17 +94,30 @@ export function useEnglishCall(onEnded: () => void) {
 			conversationToken: started.token,
 			connectionType: 'webrtc',
 			dynamicVariables: started.variables,
-			overrides: { tts: { speed: started.speed, voiceId: started.voice_id } },
+			overrides: {
+				tts: {
+					voiceId: started.voice_id,
+					supportedVoices: started.partner_voice ? [started.partner_voice] : undefined,
+				},
+			},
+			stripAudioTags: true,
+			clientTools: {
+				open_scene: () => changeScene('scene'),
+				close_scene: () => changeScene('lesson'),
+			},
 			onModeChange: ({ mode }) => setVoice(mode === 'speaking'),
-			onMessage: ({ message, role }) =>
-				lines.value.push({
-					id: lines.value.length,
-					who: role === 'agent' ? 'tutor' : 'me',
-					text: message,
-				}),
+			onMessage: ({ message, role }) => {
+				// Every second part is what stood inside the partner's label.
+				message.split(PARTNER_WORDS).forEach((part, index) => {
+					const text = part.trim()
+					const who = role === 'user' ? 'me' : index % 2 ? 'partner' : 'tutor'
+					if (text) lines.value.push({ id: lines.value.length, who, text })
+				})
+			},
 			onDisconnect: ({ reason }) => {
-				if (reason === 'error') error.value = 'The call dropped. You can call again.'
-				void end()
+				const dropped = reason === 'error'
+				if (dropped) error.value = 'The call dropped. You can call again.'
+				void end(dropped)
 			},
 		})
 		status.value = 'live'
@@ -103,6 +126,18 @@ export function useEnglishCall(onEnded: () => void) {
 			if (seconds.value === started.wrap_up_after)
 				conversation.value?.sendContextualUpdate(TIME_IS_NEARLY_OVER)
 		}, 1000)
+	}
+
+	/** The tutor asks for this and stays silent until it is done. */
+	async function changeScene(to: 'scene' | 'lesson') {
+		await until(() => !tutorIsSpeaking.value)
+		sceneChange.value = to
+		isInScene.value = to === 'scene'
+		conversation.value?.setMicMuted(true)
+		await wait(CHANGE_MS[to])
+		sceneChange.value = null
+		conversation.value?.setMicMuted(isMuted.value)
+		return 'The student sees it. Go on now.'
 	}
 
 	function toggleMute() {
@@ -135,20 +170,21 @@ export function useEnglishCall(onEnded: () => void) {
 		status.value = 'idle'
 	}
 
-	async function end() {
+	async function end(dropped: boolean) {
 		if (!callName) return
 		clearInterval(timer)
 		clearTimeout(pause)
 		conversation.value = undefined
 		status.value = 'idle'
 		tutorIsSpeaking.value = isVoiceOn = false
-		await reportEnd()
+		sceneChange.value = null
+		await reportEnd(dropped)
 	}
 
-	async function reportEnd() {
+	async function reportEnd(dropped = false) {
 		const call = callName
 		callName = ''
-		await trySubmit(finishCall, { call })
+		await trySubmit(finishCall, { call, dropped })
 		onEnded()
 	}
 
@@ -161,6 +197,8 @@ export function useEnglishCall(onEnded: () => void) {
 		lines,
 		seconds,
 		error,
+		isInScene,
+		sceneChange,
 		levels,
 		start,
 		toggleMute,
@@ -171,6 +209,13 @@ export function useEnglishCall(onEnded: () => void) {
 /** Normal speech measures about 0.1 to 0.35. */
 function loudness(volume: number): number {
 	return Math.min(1, volume * 3)
+}
+
+const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
+
+/** Gives up after a while, so that a missed event cannot hold up the call. */
+async function until(isTrue: () => boolean, tries = 60) {
+	while (!isTrue() && tries--) await wait(100)
 }
 
 async function canUseMicrophone(): Promise<boolean> {

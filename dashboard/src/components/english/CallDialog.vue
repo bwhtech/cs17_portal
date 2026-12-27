@@ -85,6 +85,7 @@
 				<SpokenLines
 					:lines="lines"
 					:character="call.data.character"
+					:partner="call.data.partner"
 					:student-label="studentName"
 				/>
 			</CollapsibleSection>
@@ -118,7 +119,7 @@ const failed = useLoadFailed(call)
 const lines = computed<SpokenLine[]>(() =>
 	(call.data?.transcript ?? []).map((turn, id) => ({
 		id,
-		who: turn.role === 'agent' ? 'tutor' : 'me',
+		who: turn.role === 'user' ? 'me' : turn.is_partner ? 'partner' : 'tutor',
 		text: turn.text,
 	})),
 )
