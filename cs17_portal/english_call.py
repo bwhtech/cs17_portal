@@ -6,7 +6,6 @@ from frappe import _
 from frappe.utils import format_time, now_datetime, nowdate, to_timedelta
 
 from cs17_portal.api import get_current_faculty, require_current_student
-from cs17_portal.english_listening import compare
 from cs17_portal.english_script import split_story, without_tone
 from cs17_portal.english_stories import CALL, SCENARIO, get_todays_scenario
 from cs17_portal.english_tutor import (
@@ -329,7 +328,7 @@ def describe_line(row) -> dict:
 		"tries": row.tries,
 		"is_done": bool(row.is_done),
 		# A step can be done without a right answer: after enough tries, or in later practice.
-		"is_right": compare(row.sentence, row.answer or "")[0] if row.kind == "Say" else bool(row.is_done),
+		"is_right": bool(row.is_right if row.kind == "Say" else row.is_done),
 	}
 
 

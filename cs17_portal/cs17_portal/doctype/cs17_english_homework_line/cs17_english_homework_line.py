@@ -19,6 +19,7 @@ class CS17EnglishHomeworkLine(Document):
 		audio: DF.Attach | None
 		feedback: DF.SmallText | None
 		is_done: DF.Check
+		is_right: DF.Check
 		kind: DF.Literal["Say", "Write"]
 		meaning: DF.SmallText | None
 		parent: DF.Data

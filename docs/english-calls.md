@@ -68,7 +68,10 @@ The page shows one step at a time: first the corrected sentences and the new phr
 and say, each with its Hindi meaning word by word, then a few sentences to write. A spoken
 sentence is done when most of its words were heard, or after three tries. Every try is kept.
 ElevenLabs writes down what the student said, and the portal compares the words with the sentence.
-No model judges it. Capitals, commas and spaces do not matter: "log into" is "log in to".
+Capitals, commas and spaces do not matter: "log into" is "log in to". When the words do not match and
+at most three are missing, the model gives a second opinion, because speech recognition mishears names
+and writes "2" for "two". A word that was left out or changed is still a miss. If the model does not
+answer within 8 seconds, the comparison stands.
 Written answers are corrected by the model. An answer that changes after that must be checked again
 before the student can finish. Faculty see the answers in the call.
 

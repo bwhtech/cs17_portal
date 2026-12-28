@@ -165,7 +165,7 @@ def ask_for_review(doc) -> dict:
 	return ask_model(REVIEW_INSTRUCTIONS, lesson)
 
 
-def ask_model(instructions: str, details: dict) -> dict:
+def ask_model(instructions: str, details: dict, timeout: int = 60, num_retries: int = 1) -> dict:
 	import litellm
 
 	settings = frappe.get_cached_doc("CS17 English Settings")
@@ -176,8 +176,8 @@ def ask_model(instructions: str, details: dict) -> dict:
 			{"role": "system", "content": instructions},
 			{"role": "user", "content": frappe.as_json(details)},
 		],
-		timeout=60,
-		num_retries=1,
+		timeout=timeout,
+		num_retries=num_retries,
 	)
 	reply = response.choices[0].message.content or ""
 	if "{" not in reply:

@@ -126,9 +126,10 @@ class TestEnglishCall(IntegrationTestCase):
 		lines = english_call.get_call(call)["homework"]
 		return call, lines[0], lines[-1]
 
-	def say(self, call: str, line: dict, heard: str) -> dict:
+	def say(self, call: str, line: dict, heard: str, second_opinion: str = '{"is_right": false}') -> dict:
 		self.heard = heard
-		return english_homework.say_line(call, line["name"], RECORDING)
+		with patch("litellm.completion", return_value=ai_reply(second_opinion)) as self.completion:
+			return english_homework.say_line(call, line["name"], RECORDING)
 
 	def write(self, call: str, line: dict, **check) -> dict:
 		reply = {"is_try": True, "better": "My battery ran out.", "note": "Good!", "concern": "", **check}
@@ -435,6 +436,25 @@ class TestEnglishCall(IntegrationTestCase):
 		self.assertEqual(
 			compare("I can log in to my phone.", "Log my phone."), (False, ["I", "can", "in", "to"])
 		)
+
+	def test_a_misheard_sentence_gets_a_second_opinion(self):
+		call, line, _task = self.make_homework()
+
+		unclear = self.say(call, line, "He lost his charges.", "I cannot say.")
+		self.assertFalse(unclear["is_right"])
+		self.assertIn("charger", unclear["feedback"])
+
+		misheard = self.say(call, line, "He lost his charges.", '{"is_right": true}')
+		self.assertTrue(misheard["is_right"])
+		self.assertTrue(misheard["is_done"])
+		self.assertTrue(english_call.get_call(call)["homework"][0]["is_right"])
+
+	def test_no_second_opinion_is_asked_when_the_answer_is_clear(self):
+		call, line, _task = self.make_homework()
+
+		for heard in ("He lost his charger.", "", "Not Sony."):
+			self.say(call, line, heard, '{"is_right": true}')
+			self.completion.assert_not_called()
 
 	def test_an_answer_does_not_undo_the_audio_made_meanwhile(self):
 		call, line, _task = self.make_homework()

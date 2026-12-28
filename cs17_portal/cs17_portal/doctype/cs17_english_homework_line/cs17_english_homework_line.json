@@ -16,6 +16,7 @@
   "answer_audio",
   "feedback",
   "tries",
+  "is_right",
   "is_done"
  ],
  "fields": [
@@ -80,6 +81,14 @@
   },
   {
    "default": "0",
+   "description": "The last spoken try was right. A line can be done without it, after enough tries.",
+   "fieldname": "is_right",
+   "fieldtype": "Check",
+   "label": "Said right",
+   "read_only": 1
+  },
+  {
+   "default": "0",
    "fieldname": "is_done",
    "fieldtype": "Check",
    "in_list_view": 1,
@@ -91,7 +100,7 @@
  "istable": 1,
  "link_display_mode": "Search",
  "links": [],
- "modified": "2026-12-27 18:34:46.098860",
+ "modified": "2026-12-28 08:00:00.000000",
  "modified_by": "Administrator",
  "module": "CS17 Portal",
  "name": "CS17 English Homework Line",
