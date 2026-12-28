@@ -94,9 +94,12 @@ In Desk, open **CS17 English Settings** and fill in:
 Faculty set the opening and closing time of the calls in the portal, in **Settings → English
 calls**. It applies to every student.
 
-Saving the settings also reads out the stories that have no audio yet, one after another. All 30 are
-about 27,000 characters, so check the credit in ElevenLabs first. A story that fails is in the Error
-Log, and the next save tries it again.
+Saving the settings also reads out the stories that have no audio yet, one after another. A story
+that fails is in the Error Log, and the next save tries it again.
+
+Check the credit in ElevenLabs first. On its pay-as-you-go plan in December 2026, all 30 stories
+took about 6,700 credits, once, and a call about 220 credits a minute. Ten students who each call for
+6 minutes use about 13,000 a day. When the credit runs out, no call can start.
 
 The number of calls at the same moment depends on the ElevenLabs plan: Starter allows 6 and
 Creator 10. More callers than that wait in a queue.
