@@ -342,6 +342,59 @@ class TestEnglishCall(IntegrationTestCase):
 
 		self.assertNotEqual(get_todays_scenario().name, first)
 
+	def test_new_stories_come_in_the_order_of_their_lessons(self):
+		names = frappe.get_all(SCENARIO, {"enabled": 1}, pluck="name", order_by="creation desc", limit=3)
+		frappe.db.set_value(SCENARIO, {"name": ["not in", names]}, "enabled", 0)
+		for lesson, name in enumerate(names, start=1):
+			frappe.db.set_value(SCENARIO, name, "lesson", lesson)
+
+		played = []
+		for days_ago in (3, 2, 1, 0):
+			played.append(get_todays_scenario().name)
+			frappe.db.set_value(
+				CALL, self.start_call(), "started_at", add_to_date(now_datetime(), days=-days_ago)
+			)
+
+		self.assertEqual(played, [*names, names[0]])
+
+	def test_a_story_without_a_lesson_comes_last(self):
+		last = max(frappe.get_all(SCENARIO, pluck="lesson"))
+
+		self.assertEqual(self.make_story().lesson, last + 1)
+
+	def test_the_phrases_fit_the_students_level(self):
+		self.play_today(
+			self.make_story(easy_phrases="I am late.\n\n", harder_phrases="I overslept.\nSo sorry.")
+		)
+
+		self.assertEqual(english_call.start_call()["variables"]["todays_phrases"], "I am late.")
+		frappe.db.set_value("CS17 Profile", self.student, "english_level", "B1")
+		call = english_call.start_call()
+		self.assertEqual(call["variables"]["todays_phrases"], "I overslept. / So sorry.")
+
+		lesson = self.save_call(call["call"]).call_args.kwargs["messages"][1]["content"]
+		self.assertEqual(frappe.parse_json(lesson)["phrases_planned_for_today"], "I overslept. / So sorry.")
+
+	def test_a_storys_writing_task_is_given_to_everyone(self):
+		self.play_today(self.make_story(writing_task="Say sorry to the driver."))
+
+		call = self.start_call()
+		self.save_call(call)
+
+		self.assertEqual(english_call.get_call(call)["homework"][-1]["sentence"], "Say sorry to the driver.")
+
+	def test_a_sentence_comes_back_after_a_week(self):
+		for days_ago in range(5, 0, -1):
+			call = self.start_call()
+			better = f"This is day {6 - days_ago}."
+			self.save_call(call, {"corrections": [{**REVIEW["corrections"][0], "better": better}]})
+			frappe.db.set_value(CALL, call, "started_at", add_to_date(now_datetime(), days=-days_ago))
+
+		variables = english_call.start_call()["variables"]
+
+		self.assertEqual(variables["warm_up"], "This is day 5.")
+		self.assertEqual(variables["second_warm_up"], "This is day 1.")
+
 	def test_faculty_set_the_level_of_their_own_students_only(self):
 		frappe.set_user(self.faculty_user)
 		english_call.set_english_level(self.student, "B1")
@@ -387,9 +440,11 @@ class TestEnglishCall(IntegrationTestCase):
 			scenario = frappe.get_doc(SCENARIO, name)
 			scenario.validate()
 			self.assertTrue(scenario.opening and scenario.task and scenario.partner)
+			self.assertTrue(scenario.easy_phrases and scenario.harder_phrases and scenario.writing_task)
 			self.assertNotIn("{", main_part(scenario))
 
 	def test_a_call_leaves_sentences_to_say_and_a_writing_task(self):
+		self.play_today(self.make_story())
 		call = self.start_call()
 		self.save_call(call)
 		english_homework.narrate_homework(call)
@@ -555,10 +610,34 @@ class TestEnglishCall(IntegrationTestCase):
 		)
 		frappe.db.set_value(SCENARIO, stories[0], "character", "Oscar")
 
-		with patch("cs17_portal.english_stories.narrate") as narrated:
+		with patch("cs17_portal.english_stories.narrate") as narrated, patch.object(frappe.db, "commit"):
 			narrate_stories(["Oscar"])
 
 		narrated.assert_called_once_with(stories[0])
+
+	def test_one_story_that_fails_does_not_stop_the_others(self):
+		frappe.db.set_value(SCENARIO, {"lesson": [">", 0]}, "story_audio", "/x.mp3")
+		first, second = frappe.get_all(SCENARIO, pluck="name", order_by="lesson asc", limit=2)
+		frappe.db.set_value(SCENARIO, {"name": ["in", [first, second]]}, "story_audio", None)
+		self.speak_together.side_effect = [requests.HTTPError("500"), b"ID3 story"]
+
+		with patch.object(frappe.db, "commit"):
+			narrate_stories()
+
+		self.assertFalse(frappe.db.get_value(SCENARIO, first, "story_audio"))
+		self.assertTrue(frappe.db.get_value(SCENARIO, second, "story_audio"))
+
+	def test_a_busy_elevenlabs_is_asked_again(self):
+		busy, ready = requests.Response(), requests.Response()
+		busy.status_code, ready.status_code = 429, 200
+		with (
+			patch("cs17_portal.elevenlabs.requests.request", side_effect=[busy, ready]) as request,
+			patch("cs17_portal.elevenlabs.time.sleep"),
+		):
+			self.assertIs(ElevenLabs("key").send("GET", "user"), ready)
+			self.assertEqual(request.call_count, 2)
+			request.side_effect = [busy] * 4
+			self.assertRaises(requests.HTTPError, ElevenLabs("key").send, "GET", "user")
 
 	def make_story(self, **values) -> "frappe.model.document.Document":
 		return frappe.get_doc(

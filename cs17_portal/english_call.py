@@ -15,6 +15,7 @@ from cs17_portal.english_tutor import (
 	LEVELS,
 	main_part,
 	partner_voice,
+	todays_phrases,
 )
 from cs17_portal.guardian import require_faculty_for_student
 
@@ -24,6 +25,8 @@ SHORTEST_CALL_SECONDS = 30
 # The tutor needs this long to teach two new phrases and say goodbye.
 WRAP_UP_SECONDS = 75
 CALLS_TO_REMEMBER = 3
+# With five calls a week, a sentence comes back once more a week later, before it is forgotten.
+CALLS_IN_A_WEEK = 5
 
 
 @frappe.whitelist(methods=["GET"])
@@ -93,9 +96,10 @@ def start_call() -> dict:
 			"story": without_tone(scenario.story),
 			"opening": scenario.opening,
 			"main_part": main_part(scenario),
-			"memory": get_memory(recent_calls),
+			"memory": get_memory(recent_calls[:CALLS_TO_REMEMBER]),
 			"warm_up": warm_up,
 			"second_warm_up": second_warm_up,
+			"todays_phrases": todays_phrases(scenario, level),
 			"known_words": ", ".join(get_known_words(student)) or "none yet",
 		},
 	}
@@ -260,20 +264,24 @@ def get_recent_calls(student: str) -> list:
 		filters={"student": student, "status": "Done"},
 		fields=["name", "remember", "corrections", "words"],
 		order_by="started_at desc",
-		limit=CALLS_TO_REMEMBER,
+		limit=CALLS_IN_A_WEEK,
 	)
 
 
 def get_warm_up(calls: list) -> list[str]:
-	"""Two sentences of the last homework, those still not said well first."""
-	sentences = calls and frappe.get_all(
+	"""One sentence of the last homework and one from a week ago, or else two of the last."""
+	last = hardest_sentences(calls[0].name) if calls else []
+	week_ago = hardest_sentences(calls[-1].name) if len(calls) == CALLS_IN_A_WEEK else []
+	return list(dict.fromkeys([*last[:1], *week_ago[:1], *last[1:], *FIRST_WARM_UP]))[:2]
+
+
+def hardest_sentences(call: str) -> list[str]:
+	return frappe.get_all(
 		"CS17 English Homework Line",
-		filters={"parent": calls[0].name, "parenttype": CALL, "kind": "Say"},
+		filters={"parent": call, "parenttype": CALL, "kind": "Say"},
 		order_by="is_done asc, tries desc, idx asc",
 		pluck="sentence",
-		limit=2,
 	)
-	return [*(sentences or []), *FIRST_WARM_UP][:2]
 
 
 def get_known_words(student: str) -> list[str]:

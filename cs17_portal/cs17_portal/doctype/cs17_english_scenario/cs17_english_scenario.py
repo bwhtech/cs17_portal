@@ -34,6 +34,12 @@ class CS17EnglishScenario(Document):
 
 	_DOCTYPE_NAME = "CS17 English Scenario"
 
+	def before_save(self):
+		# A story without a number would come before lesson 1.
+		if not self.lesson:
+			last = frappe.get_all(self._DOCTYPE_NAME, fields=[{"MAX": "lesson", "as": "lesson"}])[0].lesson
+			self.lesson = (last or 0) + 1
+
 	def validate(self):
 		people = {row.role for row in self.roles}
 		speakers = {line["role"] for line in split_story(self.story) if line["role"]}

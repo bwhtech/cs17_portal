@@ -6,13 +6,15 @@ corrections, two new phrases with their Hindi meaning, and homework.
 
 ## A call
 
-1. **Warm up.** The student says two sentences after the tutor. They come from the last homework,
-   those not yet said well first.
+1. **Warm up.** The student says two sentences after the tutor: one from the last homework, and one
+   from five calls ago, about a week, so that it is not forgotten. Those not yet said well come first.
+   In the first week both come from the last homework.
 2. **Talk** about the story, first one question with the tutor.
 3. **The scene.** The student talks to one person from the story, such as the shop owner, and is
    somebody too, such as a support engineer. See below.
 4. **End.** 75 seconds before the time is up, the tutor teaches two new phrases, also to a student
-   who made no mistake, says what the homework is, and hangs up.
+   who made no mistake, says what the homework is, and hangs up. The phrases come from the story's own
+   list for the student's level. The tutor chooses others when the student knows those already.
 
 The student has no button to end the call, because some hung up when the person in the scene said
 goodbye. The tutor ends it, or the time limit does. A student who asks twice to stop gets a short
@@ -87,25 +89,38 @@ In Desk, open **CS17 English Settings** and fill in:
 - the ElevenLabs and OpenRouter API keys. Saving creates one agent in ElevenLabs and keeps
   it up to date. Do not edit that agent in ElevenLabs; the next save overwrites it.
 - the safety email. Calls stay closed until there is one.
-- the minutes in a call.
+- the minutes in a call, 6 unless you change it.
 
 Faculty set the opening and closing time of the calls in the portal, in **Settings → English
 calls**. It applies to every student.
+
+Saving the settings also reads out the stories that have no audio yet, one after another. All 30 are
+about 27,000 characters, so check the credit in ElevenLabs first. A story that fails is in the Error
+Log, and the next save tries it again.
 
 The number of calls at the same moment depends on the ElevenLabs plan: Starter allows 6 and
 Creator 10. More callers than that wait in a queue.
 
 ## Scenarios
 
-**CS17 English Scenario** holds the stories. The whole group gets the same one each day: the
-enabled one that was used longest ago. The story is read out once, when it is saved, and
-that audio is played to everyone.
+**CS17 English Scenario** holds the stories. The app comes with 30, for six weeks of five calls. The
+first four weeks follow the college's workbook, English for Life, in new words and easiest first. The
+last two weeks are about work. Every fifth story is a review.
 
+The whole group gets the same story each day: first the new ones in the order of their **Lesson**
+number, then the enabled one that was used longest ago. A day without calls moves nothing, and a student
+who misses a day misses that story. The story is read out once, when it is saved, and that audio is
+played to everyone. To change the order, change the numbers.
+
+- **Phrases** are what the tutor teaches at the end, one list for Pre-A1 and A1 and one for A2 and B1.
+- **Writing task** is what everybody writes after that story, such as a leave request. Without it, each
+  student gets a task about their own call.
 - To let a person speak in the story, start a line with their name: `Shop owner: My app is not
   opening!` Add each person to **People in the story**, with a voice.
 - Words in square brackets are the tone: `[worried] Hello, support?` They are not shown or read out.
 - **Scene** says whom the student talks to, who the student is, and the person's first words.
   Without it, the student only talks with the tutor.
+- A story is up to 200 easy words. A line with a colon near its start is taken for a person who speaks.
 - Give the tutor and that person voices that are easy to tell apart, such as a woman's and a man's.
 
 ## Levels

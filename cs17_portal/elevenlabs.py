@@ -1,9 +1,15 @@
+import time
+
 import requests
 
 API_URL = "https://api.elevenlabs.io/v1"
 TIMEOUT_SECONDS = 30
 # Making a whole story takes longer than one sentence.
 STORY_TIMEOUT_SECONDS = 120
+# A small plan answers only a few requests at once, and a whole class does its homework at the same time.
+BUSY = 429
+BUSY_TRIES = 4
+SECONDS_BETWEEN_TRIES = 1.5
 
 
 class ElevenLabs:
@@ -63,13 +69,17 @@ class ElevenLabs:
 		return self.send(method, path, **kwargs).json()
 
 	def send(self, method: str, path: str, timeout: int = TIMEOUT_SECONDS, **kwargs) -> requests.Response:
-		response = requests.request(
-			method,
-			f"{API_URL}/{path}",
-			headers={"xi-api-key": self.api_key},
-			timeout=timeout,
-			**kwargs,
-		)
+		for tries_left in reversed(range(BUSY_TRIES)):
+			response = requests.request(
+				method,
+				f"{API_URL}/{path}",
+				headers={"xi-api-key": self.api_key},
+				timeout=timeout,
+				**kwargs,
+			)
+			if response.status_code != BUSY or not tries_left:
+				break
+			time.sleep(SECONDS_BETWEEN_TRIES)
 		if not response.ok:
 			raise requests.HTTPError(f"{response.status_code}: {response.text[:500]}", response=response)
 		return response

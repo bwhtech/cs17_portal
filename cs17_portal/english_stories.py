@@ -1,10 +1,12 @@
 """The scenarios and stories the whole group shares, one a day."""
 
 import frappe
+import requests
+from frappe import _
 from frappe.query_builder.functions import Max
 from frappe.utils import nowdate
 
-from cs17_portal.english_first_stories import FIRST_SCENARIOS, FIRST_VOICES
+from cs17_portal.english_course import FIRST_SCENARIOS, FIRST_VOICES
 from cs17_portal.english_script import split_story
 
 SCENARIO = "CS17 English Scenario"
@@ -22,7 +24,7 @@ def add_first_scenarios() -> None:
 
 
 def get_todays_scenario() -> "frappe.model.document.Document | None":
-	"""The one the group already started today, or else the one it used longest ago."""
+	"""The one the group already started today, or else a new one, or else the one it used longest ago."""
 	started = frappe.db.get_value(
 		CALL,
 		{"started_at": [">=", nowdate()], "scenario": ["is", "set"]},
@@ -45,6 +47,7 @@ def least_recent_scenario() -> str | None:
 		.where(scenario.enabled == 1)
 		.groupby(scenario.name)
 		.orderby(Max(call.started_at))
+		.orderby(scenario.lesson)
 		.orderby(scenario.creation)
 		.limit(1)
 		.run()
@@ -55,8 +58,14 @@ def least_recent_scenario() -> str | None:
 def narrate_stories(new_voices: list[str] | None = None) -> None:
 	"""Stories without audio, and all those told by a character whose voice has changed."""
 	missing = {"story_audio": ["is", "not set"], "character": ["in", new_voices or [""]]}
-	for name in frappe.get_all(SCENARIO, or_filters=missing, pluck="name"):
-		narrate(name)
+	for name in frappe.get_all(SCENARIO, or_filters=missing, pluck="name", order_by="lesson asc"):
+		try:
+			narrate(name)
+		except requests.RequestException:
+			# The next save of the settings tries this one again.
+			frappe.log_error(title=_("The story {0} was not read out").format(name))
+		# nosemgrep: frappe-manual-commit -- a job of many minutes must keep the stories it has made
+		frappe.db.commit()
 
 
 def narrate(scenario: str) -> None:

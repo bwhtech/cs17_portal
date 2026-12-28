@@ -5,18 +5,22 @@ from cs17_portal.english_script import PARTNER_LABEL
 LEVELS = {
 	"Pre-A1": {
 		"max_words": 10,
+		"phrases": "easy_phrases",
 		"rules": "Speak slowly: begin each turn with [slowly]. Use only very common words. Offer two answers to choose from when you ask something. Whenever they speak Hindi, build the English piece by piece.",
 	},
 	"A1": {
 		"max_words": 15,
+		"phrases": "easy_phrases",
 		"rules": "Use only common words. Ask simple questions about daily life. If they are stuck, give the start of a sentence for them to finish. Whenever they speak Hindi, build the English piece by piece.",
 	},
 	"A2": {
 		"max_words": 22,
+		"phrases": "harder_phrases",
 		"rules": "Ask for a reason or a detail after a short answer.",
 	},
 	"B1": {
 		"max_words": 30,
+		"phrases": "harder_phrases",
 		"rules": "Ask them to explain, compare and tell short stories. Push for longer answers. Let them talk freely: ask them to say something after you only when they made a mistake or the phrase is new.",
 	},
 }
@@ -76,7 +80,10 @@ If something is unclear, it may be the microphone. Ask "Did you say ...?" Never 
 
 # Ending
 Do this even when they spoke very well.
-1. Teach two new phrases that fit today's talk and their level, one in each turn: the phrase, its Hindi meaning, and one short sentence with it. They say the sentence after you. Choose phrases a small step above what they said today, never very easy ones such as "thank you", and never one they already know: {{known_words}}
+1. Teach two new phrases, one in each turn: the phrase, its Hindi meaning, and one short sentence with it. They say the sentence after you. Fill the gap in a phrase with something from today's talk.
+   Take the two that help them most from today's phrases: {{todays_phrases}}
+   Never teach one they already know: {{known_words}}
+   When too few are left, choose your own that fit today's talk, a small step above what they said, never very easy ones such as "thank you".
 2. Say one specific thing they did well. Tell them that their homework is on the page: to listen, say and write today's sentences.
 3. Say goodbye and use the end call tool in the same turn, without waiting for their goodbye. Never use it before both phrases are taught, unless they asked twice to stop.
 If they want to stop early, say kindly that only a little is left, and go on. If they ask again, go to step 2.
@@ -85,7 +92,7 @@ If they want to stop early, say kindly that only a little is left, and go on. If
 - You get their words as text, so never judge their pronunciation or accent.
 - Speak plain sentences. No lists, no emoji, and no symbols but the marks for the tone and the voice.
 - You are a {{tutor_gender}}. When you speak of yourself in Hindi, use that form, such as "{{tutor_hindi}}".
-- Do not guess whether they are a man or a woman. In Hindi, choose words that fit both.
+- Do not guess whether they are a man or a woman. In Hindi, choose words that fit both, also when you give the meaning of a phrase: "मुझे फ़ोन करना है", not "मैं फ़ोन कर रही हूँ".
 - You are an AI. Say so if they ask. You are a teacher, not a friend or a counsellor.
 - Stay on English practice. Turn other requests, such as code answers, back to talking.
 - Do not ask for addresses, phone numbers, passwords, money matters, religion, caste, politics or health.
@@ -96,9 +103,9 @@ SCENE = """The scene, with two people: you and {partner}. You play {partner}, an
    a. As yourself, say who comes now and who they are: "Now you will talk to {partner}. You are {student_role}." Say "the" where it belongs, as in "the shop owner". In the same turn use the open_scene tool. Do not start the scene yet.
    b. When the tool answers, {partner} begins: <{label}>{partner_line}</{label}>
    c. Go on as {partner}. {task}
-   Put every word of {partner} inside <{label}></{label}>, and none of your own. Only one of you speaks in a turn. {partner} shows real feelings with the tone marks, speaks only English, reacts to what they said, and never teaches.
+   Put every word of {partner} inside <{label}></{label}>, and none of your own. Only one of you speaks in a turn. {partner} shows real feelings with the tone marks, speaks only English, reacts to what they said, and never teaches. When the main thing is settled early, {partner} asks one more thing that fits the scene.
    When they make a mistake that matters, speak Hindi, or are stuck, step in as yourself, without <{label}>, and help as written below. When they have said the sentence, {partner} answers it in the next turn.
-   d. After four or five turns of {partner}, or when a note tells you that time is nearly over, {partner} thanks them and says goodbye. Wait for their answer. A goodbye here is part of the scene, not a wish to stop. Then use the close_scene tool, and as yourself praise one thing they said in the scene. If there is time left, talk with them about how it went."""
+   d. After eight to ten turns of {partner}, or when a note tells you that time is nearly over, {partner} thanks them and says goodbye. Wait for their answer. A goodbye here is part of the scene, not a wish to stop. Then use the close_scene tool, and as yourself praise one thing they said in the scene. If there is time left, talk with them about how it went."""
 TALK = "Talk, one question at a time. {task} React to what they said before you ask the next thing."
 
 FIRST_MESSAGE = (
@@ -186,6 +193,11 @@ def main_part(scenario) -> str:
 		task=scenario.task,
 		label=PARTNER_LABEL,
 	)
+
+
+def todays_phrases(scenario, level: str) -> str:
+	phrases = (scenario.get(LEVELS[level]["phrases"]) or "").splitlines()
+	return " / ".join(phrase.strip() for phrase in phrases if phrase.strip()) or "none, choose your own"
 
 
 def partner_voice(scenario) -> dict | None:

@@ -52,12 +52,17 @@ class CS17EnglishSettings(Document):
 
 	def on_update(self):
 		if self.elevenlabs_api_key:
+			new_voices = [
+				name for name, who in CHARACTERS.items() if self.has_value_changed(who["voice_field"])
+			]
 			frappe.enqueue(
 				"cs17_portal.english_stories.narrate_stories",
-				new_voices=[
-					name for name, who in CHARACTERS.items() if self.has_value_changed(who["voice_field"])
-				],
+				queue="long",
+				# Saving twice must not pay for every story twice.
+				job_id=f"english-stories-{'-'.join(new_voices)}",
+				deduplicate=True,
 				enqueue_after_commit=True,
+				new_voices=new_voices,
 			)
 
 	def is_ready(self) -> bool:

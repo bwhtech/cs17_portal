@@ -30,7 +30,7 @@
    "label": "Calls"
   },
   {
-   "default": "4",
+   "default": "6",
    "description": "From 1 to 10. Each student gets one call a day.",
    "fieldname": "max_minutes",
    "fieldtype": "Int",
@@ -136,7 +136,7 @@
  "issingle": 1,
  "link_display_mode": "Search",
  "links": [],
- "modified": "2026-12-27 20:20:00.000000",
+ "modified": "2026-12-28 16:00:00.000000",
  "modified_by": "Administrator",
  "module": "CS17 Portal",
  "name": "CS17 English Settings",

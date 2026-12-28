@@ -13,13 +13,14 @@
 					{{ scenario.title }}
 				</h2>
 			</div>
-			<StoryText :lines="scenario.story" class="text-p-lg leading-relaxed text-ink-gray-8" />
+			<!-- Above the story: a long one would push it off a phone's screen. -->
 			<AudioPlayer
 				v-if="scenario.has_audio"
 				:src="storyAudioUrl(scenario.name)"
 				label="Listen to the story"
 				:color="tutor.color"
 			/>
+			<StoryText :lines="scenario.story" class="text-p-lg leading-relaxed text-ink-gray-8" />
 			<p v-if="english.state === 'open'" class="text-pretty text-p-base text-ink-gray-7">
 				Repeat after {{ scenario.character }}, your AI tutor, then talk about the story. You
 				can use Hindi if you get stuck.
