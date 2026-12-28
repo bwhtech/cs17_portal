@@ -233,6 +233,17 @@ class TestEnglishCall(IntegrationTestCase):
 		self.assertEqual(frappe.local.response.filecontent, b"ID3 recording")
 		self.assertTrue(frappe.db.get_value("File", {"attached_to_name": call}, "is_private"))
 
+	def test_a_silent_student_gets_no_review(self):
+		call = self.start_call()
+		silence = [CONVERSATION["transcript"][0], {"role": "user", "message": "...", "time_in_call_secs": 12}]
+		self.get_conversation.side_effect = lambda *args: {**CONVERSATION, "transcript": silence}
+
+		english_review.save_call(call)
+
+		details = english_call.get_call(call)
+		self.assertEqual(details["status"], "Done")
+		self.assertEqual([turn["role"] for turn in details["transcript"]], ["agent"])
+
 	def test_a_failed_review_keeps_the_record_and_is_tried_again(self):
 		call = self.start_call()
 		english_review.save_call(call)
@@ -365,6 +376,7 @@ class TestEnglishCall(IntegrationTestCase):
 
 		config = self.save_agent.call_args.args[1]
 		self.assertEqual(config["conversation_config"]["conversation"]["max_duration_seconds"], 300)
+		self.assertEqual(config["conversation_config"]["turn"]["silence_end_call_timeout"], -1)
 		tools = config["conversation_config"]["agent"]["prompt"]["tools"]
 		self.assertEqual(
 			[tool["name"] for tool in tools], ["end_call", "skip_turn", "open_scene", "close_scene"]

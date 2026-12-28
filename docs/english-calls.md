@@ -14,6 +14,11 @@ corrections, two new phrases with their Hindi meaning, and homework.
 4. **End.** 75 seconds before the time is up, the tutor teaches two new phrases, also to a student
    who made no mistake, says what the homework is, and hangs up.
 
+The student has no button to end the call, because some hung up when the person in the scene said
+goodbye. The tutor ends it, or the time limit does. A student who asks twice to stop gets a short
+goodbye. Closing the page still ends the call. Silence does not: the tutor speaks again after
+12 seconds.
+
 In every part, after a mistake the tutor says the right sentence and the student repeats it, in
 small pieces if it is hard. When the student speaks Hindi, the tutor builds the English sentence
 with them piece by piece, with the meaning of each piece, and explains for as long as they ask.

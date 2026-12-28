@@ -144,7 +144,8 @@ def save_record(doc, conversation: dict) -> None:
 	transcript = [
 		{"role": turn["role"], "at": turn["time_in_call_secs"], **words}
 		for turn in conversation["transcript"]
-		if turn.get("message")
+		# ElevenLabs writes a silent turn as "...".
+		if cstr(turn.get("message")).strip(" .…")
 		for words in split_turn(turn["message"])
 	]
 	doc.transcript = frappe.as_json(transcript)

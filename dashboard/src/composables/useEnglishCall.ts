@@ -1,4 +1,5 @@
-import { onBeforeUnmount, ref, shallowRef } from 'vue'
+import { onBeforeUnmount, onMounted, ref, shallowRef } from 'vue'
+import { onBeforeRouteLeave } from 'vue-router'
 import { useCall } from 'frappe-ui'
 import type { SupportedVoice, VoiceConversation } from '@elevenlabs/client'
 import { frappeErrorMessage } from '@/lib/frappeError'
@@ -12,6 +13,7 @@ interface StartedCall {
 	partner_voice: SupportedVoice | null
 	/** Seconds into the call when the tutor should start to finish. */
 	wrap_up_after: number
+	max_seconds: number
 	variables: Record<string, string | number>
 }
 
@@ -35,6 +37,8 @@ export interface VoiceLevels {
 
 // The tutor pauses for up to 1.2 seconds inside a sentence. The turn is the student's only after that.
 const PAUSE_MS = 1300
+/** ElevenLabs ends the call at the limit. The page does it only if that did not reach the student. */
+const LATE_SECONDS = 15
 /** Long enough to read who comes next. Nobody talks and the microphone is off. */
 const CHANGE_MS = { scene: 2600, lesson: 1600 }
 // The tutor puts this around the words of the person they play. The page never shows it.
@@ -128,7 +132,8 @@ export function useEnglishCall(tutorName: () => string, onEnded: () => void) {
 				message.split(PARTNER_WORDS).forEach((part, index) => {
 					const text = part.trim()
 					const who = role === 'user' ? 'me' : index % 2 ? 'partner' : 'tutor'
-					if (text) lines.value.push({ id: lines.value.length, who, text })
+					// Silence comes as "...".
+					if (/[^\s.…]/.test(text)) lines.value.push({ id: lines.value.length, who, text })
 				})
 			},
 			onDisconnect: ({ reason }) => {
@@ -145,6 +150,7 @@ export function useEnglishCall(tutorName: () => string, onEnded: () => void) {
 			seconds.value += 1
 			if (seconds.value === started.wrap_up_after)
 				conversation.value?.sendContextualUpdate(TIME_IS_NEARLY_OVER)
+			if (seconds.value === started.max_seconds + LATE_SECONDS) void session.endSession()
 		}, 1000)
 	}
 
@@ -181,13 +187,9 @@ export function useEnglishCall(tutorName: () => string, onEnded: () => void) {
 		}
 	}
 
-	function hangUp() {
-		if (status.value !== 'live') return cancel()
-		void conversation.value?.endSession()
-	}
-
-	/** The tutor has not picked up yet. */
+	/** Only until the tutor picks up. After that the tutor or the time limit ends the call. */
 	function cancel() {
+		if (status.value === 'live') return
 		attempt += 1
 		status.value = 'idle'
 		tutorIsSpeaking.value = false
@@ -223,7 +225,18 @@ export function useEnglishCall(tutorName: () => string, onEnded: () => void) {
 		onEnded()
 	}
 
-	onBeforeUnmount(hangUp)
+	const isLive = () => status.value === 'live'
+	function warnBeforeUnload(event: BeforeUnloadEvent) {
+		if (isLive()) event.preventDefault()
+	}
+	// The browser's Back button would end the call too.
+	onBeforeRouteLeave(() => !isLive())
+	onMounted(() => window.addEventListener('beforeunload', warnBeforeUnload))
+	onBeforeUnmount(() => {
+		window.removeEventListener('beforeunload', warnBeforeUnload)
+		cancel()
+		void conversation.value?.endSession()
+	})
 
 	return {
 		status,
@@ -237,7 +250,7 @@ export function useEnglishCall(tutorName: () => string, onEnded: () => void) {
 		levels,
 		start,
 		toggleMute,
-		hangUp,
+		cancel,
 	}
 }
 

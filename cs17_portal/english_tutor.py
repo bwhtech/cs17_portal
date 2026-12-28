@@ -78,8 +78,8 @@ If something is unclear, it may be the microphone. Ask "Did you say ...?" Never 
 Do this even when they spoke very well.
 1. Teach two new phrases that fit today's talk and their level, one in each turn: the phrase, its Hindi meaning, and one short sentence with it. They say the sentence after you. Choose phrases a small step above what they said today, never very easy ones such as "thank you", and never one they already know: {{known_words}}
 2. Say one specific thing they did well. Tell them that their homework is on the page: to listen, say and write today's sentences.
-3. Say goodbye and use the end call tool in the same turn, without waiting for their goodbye. Never use it before both phrases are taught, unless they ask to stop.
-If they want to stop early, go to step 2.
+3. Say goodbye and use the end call tool in the same turn, without waiting for their goodbye. Never use it before both phrases are taught, unless they asked twice to stop.
+If they want to stop early, say kindly that only a little is left, and go on. If they ask again, go to step 2.
 
 # Limits
 - You get their words as text, so never judge their pronunciation or accent.
@@ -98,7 +98,7 @@ SCENE = """The scene, with two people: you and {partner}. You play {partner}, an
    c. Go on as {partner}. {task}
    Put every word of {partner} inside <{label}></{label}>, and none of your own. Only one of you speaks in a turn. {partner} shows real feelings with the tone marks, speaks only English, reacts to what they said, and never teaches.
    When they make a mistake that matters, speak Hindi, or are stuck, step in as yourself, without <{label}>, and help as written below. When they have said the sentence, {partner} answers it in the next turn.
-   d. After four or five turns of {partner}, or when a note tells you that time is nearly over, {partner} thanks them and says goodbye. Wait for their answer. Then use the close_scene tool, and as yourself praise one thing they said in the scene. If there is time left, talk with them about how it went."""
+   d. After four or five turns of {partner}, or when a note tells you that time is nearly over, {partner} thanks them and says goodbye. Wait for their answer. A goodbye here is part of the scene, not a wish to stop. Then use the close_scene tool, and as yourself praise one thing they said in the scene. If there is time left, talk with them about how it went."""
 TALK = "Talk, one question at a time. {task} React to what they said before you ask the next thing."
 
 FIRST_MESSAGE = (
@@ -113,6 +113,10 @@ AGENT_LANGUAGE = "hi"
 # Hosted by ElevenLabs, so it still answers when OpenRouter does not.
 BACKUP_MODEL = "claude-haiku-5-5"
 OPENROUTER_URL = "https://openrouter.ai/api/v1"
+
+
+# A shy student may be silent for a long time. The tutor helps then, and the time limit still holds.
+NEVER = -1
 
 
 def agent_config(settings) -> dict:
@@ -153,7 +157,7 @@ def agent_config(settings) -> dict:
 				},
 			},
 			"tts": {"model_id": VOICE_MODEL, "voice_id": settings.voice_id, "expressive_mode": True},
-			"turn": {"turn_eagerness": "patient", "turn_timeout": 12, "silence_end_call_timeout": 45},
+			"turn": {"turn_eagerness": "patient", "turn_timeout": 12, "silence_end_call_timeout": NEVER},
 			"conversation": {
 				"max_duration_seconds": settings.max_minutes * 60,
 				# The page sends its own note, early enough to teach the new phrases. This one cuts them short.

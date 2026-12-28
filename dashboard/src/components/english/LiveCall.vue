@@ -121,7 +121,8 @@
 					:is-muted="isMuted"
 					:is-paused="Boolean(sceneChange)"
 					@mute="emit('mute')"
-					@end="emit('end')"
+					:tutor-name="scenario.character"
+					@cancel="emit('cancel')"
 				/>
 			</div>
 		</Transition>
@@ -155,7 +156,7 @@ const props = defineProps<{
 	levels: () => VoiceLevels
 }>()
 
-const emit = defineEmits<{ mute: []; end: [] }>()
+const emit = defineEmits<{ mute: []; cancel: [] }>()
 
 const notes = ref<CallNote[]>(['story'])
 

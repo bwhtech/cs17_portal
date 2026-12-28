@@ -81,6 +81,7 @@ def start_call() -> dict:
 		"voice_id": settings.voice_of(scenario.character),
 		"partner_voice": partner_voice(scenario),
 		"wrap_up_after": max(30, settings.max_minutes * 60 - WRAP_UP_SECONDS),
+		"max_seconds": settings.max_minutes * 60,
 		"variables": {
 			"tutor_name": scenario.character,
 			"tutor_gender": tutor["gender"],

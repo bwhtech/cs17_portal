@@ -60,7 +60,7 @@
 				:scene-change="sceneChange"
 				:levels="levels"
 				@mute="toggleMute"
-				@end="hangUp"
+				@cancel="cancel"
 			/>
 
 			<section v-if="english.data.calls.length" class="space-y-3">
@@ -110,7 +110,7 @@ const {
 	levels,
 	start,
 	toggleMute,
-	hangUp,
+	cancel,
 } = useEnglishCall(
 	() => english.data?.scenario?.character ?? 'The tutor',
 	() => english.reload(),
