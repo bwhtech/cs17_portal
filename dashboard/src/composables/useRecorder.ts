@@ -1,7 +1,12 @@
 import { onBeforeUnmount, onDeactivated, ref, shallowRef } from 'vue'
 
+/** Nobody says a sentence faster. A shorter one is a second tap, or a phone that ended the recording. */
+const SHORTEST_MS = 1000
+
 /** Records the microphone and hands over the sound as a data URL. */
 export function useRecorder(maxSeconds: number, onRecorded: (recording: string) => void) {
+	/** The tap was heard, but the microphone is not on yet. */
+	const isStarting = ref(false)
 	/** The browser asks the student for the microphone. */
 	const isAsking = ref(false)
 	const isRecording = ref(false)
@@ -11,13 +16,13 @@ export function useRecorder(maxSeconds: number, onRecorded: (recording: string) 
 	let recorder: MediaRecorder | undefined
 	let timer: ReturnType<typeof setInterval> | undefined
 
-	let isStarting = false
+	let startedAt = 0
 	/** Goes up when the student leaves, so that a late permission starts nothing. */
 	let visit = 0
 
 	async function start() {
-		if (isStarting) return
-		isStarting = true
+		if (isStarting.value) return
+		isStarting.value = true
 		const mine = visit
 		error.value = ''
 		// A browser that knows the answer gives it at once, without a question.
@@ -30,7 +35,7 @@ export function useRecorder(maxSeconds: number, onRecorded: (recording: string) 
 			return
 		} finally {
 			clearTimeout(question)
-			isStarting = isAsking.value = false
+			isStarting.value = isAsking.value = false
 		}
 		if (mine !== visit) return stream.getTracks().forEach((track) => track.stop())
 		const chunks: Blob[] = []
@@ -39,6 +44,10 @@ export function useRecorder(maxSeconds: number, onRecorded: (recording: string) 
 		mediaRecorder.onstop = () => {
 			release()
 			isRecording.value = false
+			if (isTooShort()) {
+				error.value = 'The microphone stopped too soon. Try again.'
+				return
+			}
 			const reader = new FileReader()
 			reader.onload = () => onRecorded(reader.result as string)
 			reader.readAsDataURL(new Blob(chunks, { type: mediaRecorder.mimeType }))
@@ -46,6 +55,7 @@ export function useRecorder(maxSeconds: number, onRecorded: (recording: string) 
 		recorder = mediaRecorder
 		microphone.value = stream
 		mediaRecorder.start()
+		startedAt = performance.now()
 		isRecording.value = true
 		seconds.value = 0
 		timer = setInterval(() => {
@@ -55,7 +65,11 @@ export function useRecorder(maxSeconds: number, onRecorded: (recording: string) 
 	}
 
 	function stop() {
-		recorder?.stop()
+		if (!isTooShort()) recorder?.stop()
+	}
+
+	function isTooShort() {
+		return performance.now() - startedAt < SHORTEST_MS
 	}
 
 	function release() {
@@ -66,7 +80,7 @@ export function useRecorder(maxSeconds: number, onRecorded: (recording: string) 
 
 	onDeactivated(() => {
 		visit += 1
-		if (isRecording.value) stop()
+		if (isRecording.value) recorder?.stop()
 	})
 
 	onBeforeUnmount(() => {
@@ -75,5 +89,5 @@ export function useRecorder(maxSeconds: number, onRecorded: (recording: string) 
 		release()
 	})
 
-	return { isAsking, isRecording, seconds, microphone, error, start, stop }
+	return { isStarting, isAsking, isRecording, seconds, microphone, error, start, stop }
 }

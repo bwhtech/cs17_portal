@@ -93,7 +93,7 @@
 					:variant="line.is_done ? 'ghost' : quiet ? 'subtle' : 'solid'"
 					icon-left="lucide-mic"
 					:label="sayLabel"
-					:loading="sayLine.loading || isAsking"
+					:loading="sayLine.loading || isStarting"
 					@click="start"
 				/>
 				<template v-if="isRecording && microphone">
@@ -146,6 +146,7 @@ const sayLine = useCall<HomeworkLine, { call: string; line: string; recording: s
 })
 
 const {
+	isStarting,
 	isAsking,
 	isRecording,
 	seconds,

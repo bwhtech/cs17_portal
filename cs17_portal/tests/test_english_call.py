@@ -11,6 +11,7 @@ from frappe.utils import add_to_date, now_datetime
 
 from cs17_portal import english_call, english_homework, english_review
 from cs17_portal.elevenlabs import ElevenLabs
+from cs17_portal.english_listening import compare
 from cs17_portal.english_stories import CALL, SCENARIO, get_todays_scenario, narrate, narrate_stories
 from cs17_portal.english_tutor import FIRST_MESSAGE, PROMPT, main_part
 from cs17_portal.tests.test_ai_grading import ai_reply
@@ -416,6 +417,24 @@ class TestEnglishCall(IntegrationTestCase):
 			"File", {"attached_to_name": call, "file_name": ["like", "english-answer-%"]}
 		)
 		self.assertEqual(len(recordings), 3)
+
+	def test_an_unheard_or_cut_recording_is_not_called_nearly_right(self):
+		call, line, _task = self.make_homework()
+
+		self.assertIn("did not hear you", self.say(call, line, "")["feedback"])
+		self.assertIn("most of it", self.say(call, line, "Not Sony.")["feedback"])
+
+	def test_a_sentence_is_right_however_its_words_are_spaced(self):
+		for sentence, heard in (
+			("I can log in to my phone.", "I can log into my phone."),
+			("I cannot log in to one tool.", "I can not log into one tool."),
+			("Put it into my bag.", "Put it in to my bag."),
+		):
+			self.assertEqual(compare(sentence, heard), (True, []), heard)
+
+		self.assertEqual(
+			compare("I can log in to my phone.", "Log my phone."), (False, ["I", "can", "in", "to"])
+		)
 
 	def test_an_answer_does_not_undo_the_audio_made_meanwhile(self):
 		call, line, _task = self.make_homework()

@@ -53,7 +53,8 @@ class ElevenLabs:
 		response = self.send(
 			"POST",
 			"speech-to-text",
-			data={"model_id": "scribe_v3", "language_code": "en"},
+			# Without this, a cough or a silence comes back as words, such as "[laughs]".
+			data={"model_id": "scribe_v3", "language_code": "en", "tag_audio_events": "false"},
 			files={"file": (file_name, audio)},
 		)
 		return response.json()["text"]

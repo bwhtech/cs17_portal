@@ -20,6 +20,8 @@ SENTENCE_SPEED = 0.85
 # Three honest tries finish a sentence, so that nobody is stuck on one their microphone does not like.
 ENOUGH_TRIES = 3
 MOST_TRIES = 10
+# With more words missing than this, the recording was cut short or was something else.
+MOST_NAMED_WORDS = 3
 MAX_AUDIO_LENGTH = 1_000_000
 MAX_TEXT_LENGTH = 1000
 
@@ -54,7 +56,7 @@ def say_line(call: str, line: str, recording: str) -> dict:
 			"tries": tries,
 			"answer": heard,
 			"answer_audio": attach_audio(doc, f"{name}.{extension}", audio),
-			"feedback": spoken_feedback(is_good, tries, missing),
+			"feedback": spoken_feedback(is_good, tries, heard, missing),
 			"is_done": int(row.is_done or is_good or tries >= ENOUGH_TRIES),
 		}
 	)
@@ -104,13 +106,17 @@ def narrate_homework(call: str) -> None:
 			row.db_set("audio", attach_audio(doc, f"english-line-{row.name}.mp3", audio))
 
 
-def spoken_feedback(is_good: bool, tries: int, missing: list[str]) -> str:
+def spoken_feedback(is_good: bool, tries: int, heard: str, missing: list[str]) -> str:
 	if is_good:
 		return _("Well said!")
 	if tries >= ENOUGH_TRIES:
 		return _("Good try! You will meet this sentence again in your next call.")
+	if not heard.strip():
+		return _("I did not hear you. Say the sentence, then press Stop.")
+	if len(missing) > MOST_NAMED_WORDS:
+		return _("I did not hear most of it. Say the whole sentence, then press Stop.")
 	if missing:
-		words = ", ".join(f"“{word}”" for word in missing[:4])
+		words = ", ".join(f"“{word}”" for word in missing)
 		return _("Nearly! I did not hear {0}.").format(words)
 	return _("Nearly! Say it slowly.")
 

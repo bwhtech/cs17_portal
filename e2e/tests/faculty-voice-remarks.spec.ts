@@ -52,6 +52,28 @@ test.describe("Voice remarks on the grading page", () => {
 		});
 	});
 
+	test("does not keep a recording that the phone ended at once", async ({ page, request }) => {
+		const assignment = await createTestAssignment(request, { cohort: cohort.name });
+		const submission = await createTestSubmission(request, {
+			assignment: assignment.name,
+			student: student.name,
+		});
+		await page.addInitScript(() => {
+			const { getUserMedia } = navigator.mediaDevices;
+			navigator.mediaDevices.getUserMedia = async (wanted) => {
+				const stream = await getUserMedia(wanted);
+				setTimeout(() => stream.getTracks().forEach((track) => track.stop()), 500);
+				return stream;
+			};
+		});
+
+		await page.goto(`/dashboard/faculty/submissions/${submission.name}`);
+		await page.getByRole("button", { name: "Record", exact: true }).click();
+
+		await expect(page.getByText("The microphone stopped too soon. Try again.")).toBeVisible();
+		await expect(page.getByRole("button", { name: "Record", exact: true })).toBeVisible();
+	});
+
 	test("saves a voice note as the remarks", async ({ page, request }) => {
 		const assignment = await createTestAssignment(request, { cohort: cohort.name });
 		const submission = await createTestSubmission(request, {
@@ -61,6 +83,8 @@ test.describe("Voice remarks on the grading page", () => {
 
 		await page.goto(`/dashboard/faculty/submissions/${submission.name}`);
 		await page.getByRole("button", { name: "Record", exact: true }).click();
+		// A double tap lands here at once, and must not end the recording.
+		await page.getByRole("button", { name: "Stop", exact: true }).click();
 		await expect(page.getByRole("timer", { name: "Recording time" })).toContainText("0:01");
 		await page.getByRole("button", { name: "Stop", exact: true }).click();
 		await expect(page.getByRole("button", { name: "Delete voice note" })).toBeVisible();
