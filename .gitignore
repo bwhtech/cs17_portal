@@ -33,7 +33,7 @@ env.bak/
 venv.bak/
 git
 # Dependency directories
-node_modules/
+node_modules
 jspm_packages/
 
 # IDEs and editors
@@ -54,13 +54,11 @@ jspm_packages/
 # Aider AI Chat
 .aider*
 cs17_portal/public/dashboard/
-cs17_portal/public/node_modules/
 
 install-state.gz
 .yarn/
 dashboard/.vite/
 cs17_portal/www/dashboard.html
-cs17_portal/public/node_modules/
 
 e2e/.auth/
 playwright-report/
