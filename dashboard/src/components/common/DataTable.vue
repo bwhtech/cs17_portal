@@ -108,7 +108,7 @@
 												isDragging(item) && 'opacity-40',
 											]
 										"
-										@click="onRowClick?.(item)"
+										v-on="clickOn(item)"
 										@pointerdown="onRowDrop && press($event, item)"
 										@dragstart="onRowDrop && $event.preventDefault()"
 									>
@@ -141,7 +141,7 @@
 												isDragging(row) && 'opacity-40',
 											]
 										"
-										@click="onRowClick?.(row)"
+										v-on="clickOn(row)"
 										@pointerdown="onRowDrop && press($event, row)"
 										@dragstart="onRowDrop && $event.preventDefault()"
 									>
@@ -355,6 +355,8 @@ const props = withDefaults(
 		/** Rows it returns false for get no checkbox and sit after the others. */
 		isRowSelectable?: (row: T) => boolean
 		onRowClick?: (row: T) => void
+		/** Rows it returns false for do not look or act like a button. */
+		isRowClickable?: (row: T) => boolean
 		/** Taller rows for a two-line primary cell; 44 is the dense default. */
 		rowHeight?: number
 		groupBy?: (row: T) => string
@@ -365,6 +367,7 @@ const props = withDefaults(
 		empty: 'Nothing here yet.',
 		selection: () => [],
 		isRowSelectable: () => true,
+		isRowClickable: () => true,
 		rowHeight: 44,
 	},
 )
@@ -415,6 +418,10 @@ function cellText(row: T, column: Column): string {
 	const value = (row as Record<string, unknown>)[column.key]
 	return value === null || value === undefined ? '' : String(value)
 }
+
+/** A row with a handler becomes a button. */
+const clickOn = (row: T) =>
+	props.isRowClickable(row) ? { click: () => props.onRowClick?.(row) } : {}
 
 /** `ListRows` wants `(item, index)`; the app-facing prop takes only the row. */
 const listRowKey = (item: T) => props.rowKey(item)

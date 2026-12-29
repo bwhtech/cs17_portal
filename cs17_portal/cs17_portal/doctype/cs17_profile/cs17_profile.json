@@ -16,6 +16,7 @@
   "cohort",
   "user",
   "ai_model",
+  "english_level",
   "students",
   "primary_phone",
   "alternate_phone",
@@ -130,6 +131,14 @@
    "fieldtype": "Table",
    "label": "Students",
    "options": "CS17 Guardian Student"
+  },
+  {
+   "default": "A1",
+   "description": "Sets how fast and how simply the English tutor talks.",
+   "fieldname": "english_level",
+   "fieldtype": "Select",
+   "label": "English level",
+   "options": "Pre-A1\nA1\nA2\nB1"
   }
  ],
  "grid_page_length": 50,
@@ -141,7 +150,7 @@
    "link_fieldname": "student"
   }
  ],
- "modified": "2026-11-02 21:43:58.773962",
+ "modified": "2026-12-27 18:09:55.140410",
  "modified_by": "Administrator",
  "module": "CS17 Portal",
  "name": "CS17 Profile",

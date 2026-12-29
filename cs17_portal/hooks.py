@@ -92,6 +92,7 @@ get_website_user_home_page = "cs17_portal.home_page.get_home_page_after_login"
 after_install = [
 	"cs17_portal.install.allow_submission_files",
 	"cs17_portal.install.remove_helpdesk_home_pages",
+	"cs17_portal.english_stories.add_first_scenarios",
 ]
 after_migrate = [
 	"cs17_portal.install.allow_submission_files",
@@ -173,6 +174,7 @@ scheduler_events = {
 	"hourly": ["cs17_portal.tasks.remind_due_assignments"],
 	"cron": {
 		"* * * * *": ["cs17_portal.tasks.submit_saved_work_when_time_is_up"],
+		"*/5 * * * *": ["cs17_portal.english_review.save_unfinished_calls"],
 		"0 8 * * 1": ["cs17_portal.tasks.send_faculty_digest", "cs17_portal.tasks.send_guardian_digest"],
 		"0 19 * * *": ["cs17_portal.tasks.send_daily_activity_email"],
 	},

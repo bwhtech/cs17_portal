@@ -40,6 +40,7 @@ const student: NavConfig = {
 				{ label: 'Dashboard', icon: 'lucide-layout-dashboard', to: '/', exact: true },
 				{ label: 'Calendar', icon: 'lucide-calendar-days', to: '/calendar' },
 				{ label: 'Assignments', icon: 'lucide-clipboard-list', to: '/assignments' },
+				{ label: 'English', icon: 'lucide-phone', to: '/english' },
 				{ label: 'Exams', icon: 'lucide-timer', to: '/exams' },
 				{ label: 'Projects', icon: 'lucide-blocks', to: '/projects' },
 				{ label: 'Gallery', icon: 'lucide-images', to: '/gallery' },

@@ -139,6 +139,8 @@
 
 			<StuckHistory :student-id="studentId" />
 
+			<StudentEnglish :student-id="studentId" :student-name="student?.full_name ?? ''" />
+
 			<section class="space-y-3">
 				<h2 class="text-lg font-semibold text-ink-gray-8">Results</h2>
 
@@ -202,6 +204,7 @@ import EmptyState from '@/components/common/EmptyState.vue'
 import LoadError from '@/components/common/LoadError.vue'
 import RowTitle from '@/components/common/RowTitle.vue'
 import ActivityCalendar from '@/components/students/ActivityCalendar.vue'
+import StudentEnglish from '@/components/english/StudentEnglish.vue'
 import StudentGuardians from '@/components/guardian/StudentGuardians.vue'
 import StuckHistory from '@/components/students/StuckHistory.vue'
 import TopicProgress, { type TopicProgressRow } from '@/components/reports/TopicProgress.vue'

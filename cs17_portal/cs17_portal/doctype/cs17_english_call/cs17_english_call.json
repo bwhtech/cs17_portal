@@ -1,0 +1,217 @@
+{
+ "actions": [],
+ "allow_bulk_edit": 1,
+ "allow_rename": 1,
+ "autoname": "hash",
+ "creation": "2026-12-27 18:09:54.978346",
+ "doctype": "DocType",
+ "editable_grid": 1,
+ "engine": "InnoDB",
+ "field_order": [
+  "student",
+  "scenario",
+  "character",
+  "partner",
+  "status",
+  "column_break_call",
+  "started_at",
+  "duration",
+  "dropped",
+  "level",
+  "conversation_id",
+  "record_section",
+  "recording",
+  "transcript",
+  "review_section",
+  "praise",
+  "corrections",
+  "words",
+  "remember",
+  "suggested_level",
+  "concern",
+  "homework_section",
+  "homework"
+ ],
+ "fields": [
+  {
+   "fieldname": "student",
+   "fieldtype": "Link",
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "label": "Student",
+   "options": "CS17 Profile",
+   "read_only": 1,
+   "reqd": 1,
+   "search_index": 1
+  },
+  {
+   "fieldname": "scenario",
+   "fieldtype": "Link",
+   "in_list_view": 1,
+   "label": "Scenario",
+   "options": "CS17 English Scenario",
+   "read_only": 1
+  },
+  {
+   "default": "Maya",
+   "fieldname": "character",
+   "fieldtype": "Select",
+   "label": "Character",
+   "options": "Maya\nOscar",
+   "read_only": 1
+  },
+  {
+   "fieldname": "partner",
+   "fieldtype": "Data",
+   "label": "Talked to in the scene",
+   "read_only": 1
+  },
+  {
+   "default": "In Progress",
+   "fieldname": "status",
+   "fieldtype": "Select",
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "label": "Status",
+   "options": "In Progress\nReviewing\nDone\nNot Connected",
+   "read_only": 1
+  },
+  {
+   "fieldname": "column_break_call",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "started_at",
+   "fieldtype": "Datetime",
+   "in_list_view": 1,
+   "label": "Started at",
+   "read_only": 1,
+   "search_index": 1
+  },
+  {
+   "fieldname": "duration",
+   "fieldtype": "Int",
+   "label": "Seconds",
+   "read_only": 1
+  },
+  {
+   "fieldname": "level",
+   "fieldtype": "Data",
+   "label": "Level",
+   "read_only": 1
+  },
+  {
+   "fieldname": "conversation_id",
+   "fieldtype": "Data",
+   "label": "Conversation ID",
+   "read_only": 1,
+   "unique": 1
+  },
+  {
+   "fieldname": "record_section",
+   "fieldtype": "Section Break",
+   "label": "Record"
+  },
+  {
+   "fieldname": "recording",
+   "fieldtype": "Attach",
+   "label": "Recording",
+   "read_only": 1
+  },
+  {
+   "fieldname": "transcript",
+   "fieldtype": "JSON",
+   "label": "Transcript",
+   "read_only": 1
+  },
+  {
+   "fieldname": "review_section",
+   "fieldtype": "Section Break",
+   "label": "Review"
+  },
+  {
+   "fieldname": "praise",
+   "fieldtype": "Small Text",
+   "label": "Did well",
+   "read_only": 1
+  },
+  {
+   "fieldname": "corrections",
+   "fieldtype": "JSON",
+   "label": "Corrections",
+   "read_only": 1
+  },
+  {
+   "fieldname": "words",
+   "fieldtype": "JSON",
+   "label": "Words",
+   "read_only": 1
+  },
+  {
+   "fieldname": "remember",
+   "fieldtype": "Small Text",
+   "label": "For the next call",
+   "read_only": 1
+  },
+  {
+   "fieldname": "suggested_level",
+   "fieldtype": "Data",
+   "label": "Suggested level",
+   "read_only": 1
+  },
+  {
+   "fieldname": "concern",
+   "fieldtype": "Small Text",
+   "label": "Concern",
+   "read_only": 1
+  },
+  {
+   "default": "0",
+   "description": "The tutor's side failed, so this call does not use up the student's day.",
+   "fieldname": "dropped",
+   "fieldtype": "Check",
+   "label": "Dropped",
+   "read_only": 1
+  },
+  {
+   "fieldname": "homework_section",
+   "fieldtype": "Section Break",
+   "label": "Homework"
+  },
+  {
+   "fieldname": "homework",
+   "fieldtype": "Table",
+   "label": "Homework",
+   "options": "CS17 English Homework Line",
+   "read_only": 1
+  }
+ ],
+ "grid_page_length": 50,
+ "link_display_mode": "Search",
+ "links": [],
+ "modified": "2026-12-28 09:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "CS17 Portal",
+ "name": "CS17 English Call",
+ "naming_rule": "Random",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "create": 1,
+   "delete": 1,
+   "email": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "System Manager",
+   "share": 1,
+   "write": 1
+  }
+ ],
+ "row_format": "Dynamic",
+ "rows_threshold_for_grid_search": 20,
+ "sort_field": "creation",
+ "sort_order": "DESC",
+ "states": []
+}

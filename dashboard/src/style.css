@@ -100,6 +100,64 @@
 	animation: cs17-delay-in 0s linear 200ms backwards;
 }
 
+.cs17-rise {
+	animation: cs17-rise 200ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+@keyframes cs17-rise {
+	from {
+		opacity: 0;
+		transform: translateY(var(--cs17-rise-from, 6px));
+	}
+}
+@media (prefers-reduced-motion: reduce) {
+	.cs17-rise {
+		--cs17-rise-from: 0;
+	}
+}
+
+/* Fades an end of a scroll area only while there is more to see that way.
+   Browsers without scroll timelines show the plain edge. */
+@property --cs17-fade-top {
+	syntax: '<length>';
+	inherits: false;
+	initial-value: 0px;
+}
+@property --cs17-fade-bottom {
+	syntax: '<length>';
+	inherits: false;
+	initial-value: 0px;
+}
+@keyframes cs17-fade-top {
+	to {
+		--cs17-fade-top: 20px;
+	}
+}
+@keyframes cs17-fade-bottom {
+	from {
+		--cs17-fade-bottom: 20px;
+	}
+}
+.cs17-scroll-fade {
+	mask-image: linear-gradient(
+		to bottom,
+		transparent,
+		black var(--cs17-fade-top),
+		black calc(100% - var(--cs17-fade-bottom)),
+		transparent
+	);
+}
+@supports (animation-timeline: scroll()) {
+	.cs17-scroll-fade {
+		animation:
+			cs17-fade-top linear both,
+			cs17-fade-bottom linear both;
+		animation-timeline: scroll(self);
+		animation-range:
+			0 40px,
+			calc(100% - 40px) 100%;
+	}
+}
+
 @media (prefers-reduced-motion: no-preference) {
 	@keyframes cs17-error-in {
 		from {

@@ -1,0 +1,114 @@
+{
+ "actions": [],
+ "allow_bulk_edit": 1,
+ "allow_rename": 1,
+ "creation": "2026-12-27 18:34:46.098860",
+ "doctype": "DocType",
+ "editable_grid": 1,
+ "engine": "InnoDB",
+ "field_order": [
+  "kind",
+  "sentence",
+  "meaning",
+  "pieces",
+  "audio",
+  "answer",
+  "answer_audio",
+  "feedback",
+  "tries",
+  "is_right",
+  "is_done"
+ ],
+ "fields": [
+  {
+   "fieldname": "kind",
+   "fieldtype": "Select",
+   "in_list_view": 1,
+   "label": "Kind",
+   "options": "Say\nWrite",
+   "read_only": 1
+  },
+  {
+   "fieldname": "sentence",
+   "fieldtype": "Small Text",
+   "in_list_view": 1,
+   "label": "Sentence or task",
+   "read_only": 1
+  },
+  {
+   "fieldname": "meaning",
+   "fieldtype": "Small Text",
+   "label": "Meaning in Hindi",
+   "read_only": 1
+  },
+  {
+   "fieldname": "pieces",
+   "fieldtype": "JSON",
+   "label": "Word by word",
+   "read_only": 1
+  },
+  {
+   "fieldname": "audio",
+   "fieldtype": "Attach",
+   "label": "Tutor's audio",
+   "read_only": 1
+  },
+  {
+   "description": "What was heard, or what the student wrote.",
+   "fieldname": "answer",
+   "fieldtype": "Small Text",
+   "in_list_view": 1,
+   "label": "Answer",
+   "read_only": 1
+  },
+  {
+   "fieldname": "answer_audio",
+   "fieldtype": "Attach",
+   "label": "Student's audio",
+   "read_only": 1
+  },
+  {
+   "fieldname": "feedback",
+   "fieldtype": "Small Text",
+   "label": "Feedback",
+   "read_only": 1
+  },
+  {
+   "fieldname": "tries",
+   "fieldtype": "Int",
+   "label": "Tries",
+   "read_only": 1
+  },
+  {
+   "default": "0",
+   "description": "The last spoken try was right. A line can be done without it, after enough tries.",
+   "fieldname": "is_right",
+   "fieldtype": "Check",
+   "label": "Said right",
+   "read_only": 1
+  },
+  {
+   "default": "0",
+   "fieldname": "is_done",
+   "fieldtype": "Check",
+   "in_list_view": 1,
+   "label": "Done",
+   "read_only": 1
+  }
+ ],
+ "grid_page_length": 50,
+ "istable": 1,
+ "link_display_mode": "Search",
+ "links": [],
+ "modified": "2026-12-28 08:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "CS17 Portal",
+ "name": "CS17 English Homework Line",
+ "owner": "Administrator",
+ "permissions": [],
+ "row_format": "Dynamic",
+ "rows_threshold_for_grid_search": 20,
+ "sort_field": "creation",
+ "sort_order": "DESC",
+ "states": []
+}

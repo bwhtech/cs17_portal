@@ -1,0 +1,204 @@
+{
+ "actions": [],
+ "allow_bulk_edit": 1,
+ "allow_rename": 1,
+ "autoname": "field:title",
+ "creation": "2026-12-27 18:09:54.826701",
+ "doctype": "DocType",
+ "editable_grid": 1,
+ "engine": "InnoDB",
+ "field_order": [
+  "title",
+  "lesson",
+  "enabled",
+  "character",
+  "story",
+  "roles",
+  "story_audio",
+  "tutor_section",
+  "opening",
+  "task",
+  "scene_section",
+  "partner",
+  "student_role",
+  "column_break_scene",
+  "partner_line",
+  "phrases_section",
+  "easy_phrases",
+  "column_break_phrases",
+  "harder_phrases",
+  "homework_section",
+  "writing_task"
+ ],
+ "fields": [
+  {
+   "fieldname": "title",
+   "fieldtype": "Data",
+   "in_list_view": 1,
+   "label": "Title",
+   "reqd": 1,
+   "unique": 1
+  },
+  {
+   "fieldname": "lesson",
+   "fieldtype": "Int",
+   "in_list_view": 1,
+   "label": "Lesson",
+   "non_negative": 1,
+   "description": "The order of the stories. New ones come first, by this number. After that, the one used longest ago. Leave it empty to put the story last."
+  },
+  {
+   "default": "1",
+   "fieldname": "enabled",
+   "fieldtype": "Check",
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "label": "Enabled"
+  },
+  {
+   "default": "Maya",
+   "description": "The tutor who reads the story and takes the call. In the scene, a man's and a woman's voice are easier to tell apart.",
+   "fieldname": "character",
+   "fieldtype": "Select",
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "label": "Character",
+   "options": "Maya\nOscar",
+   "reqd": 1
+  },
+  {
+   "description": "The whole group reads and hears this before the call. Keep it under 200 easy words. To let a person speak, start a line with their name: <b>Shop owner: [worried] My app is not opening!</b> Words in square brackets tell the voice how to say it. Students do not see them.",
+   "fieldname": "story",
+   "fieldtype": "Text",
+   "label": "Story or situation",
+   "reqd": 1
+  },
+  {
+   "fieldname": "roles",
+   "fieldtype": "Table",
+   "label": "People in the story",
+   "options": "CS17 English Role"
+  },
+  {
+   "description": "Made once when the story is saved, then played to everyone.",
+   "fieldname": "story_audio",
+   "fieldtype": "Attach",
+   "label": "Story audio",
+   "no_copy": 1,
+   "read_only": 1
+  },
+  {
+   "fieldname": "tutor_section",
+   "fieldtype": "Section Break",
+   "label": "In the call"
+  },
+  {
+   "description": "What the tutor asks after the warm-up, before the scene.",
+   "fieldname": "opening",
+   "fieldtype": "Data",
+   "label": "Question about the story",
+   "length": 200,
+   "reqd": 1
+  },
+  {
+   "fieldname": "task",
+   "fieldtype": "Small Text",
+   "label": "What happens in the call",
+   "reqd": 1,
+   "description": "With a scene: how the person behaves and how it ends. Without one: what the tutor talks about."
+  },
+  {
+   "fieldname": "scene_section",
+   "fieldtype": "Section Break",
+   "label": "Scene",
+   "description": "After the question, the student acts a scene with one person from the story. Leave it empty to only talk about the story."
+  },
+  {
+   "fieldname": "partner",
+   "fieldtype": "Data",
+   "label": "The student talks to",
+   "length": 60,
+   "description": "One of the people in the story."
+  },
+  {
+   "fieldname": "student_role",
+   "fieldtype": "Data",
+   "label": "The student is",
+   "length": 60,
+   "mandatory_depends_on": "partner",
+   "description": "Such as: a support engineer."
+  },
+  {
+   "fieldname": "column_break_scene",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "partner_line",
+   "fieldtype": "Small Text",
+   "label": "The person's first words",
+   "mandatory_depends_on": "partner",
+   "description": "Such as: [worried] Hello, support? My app is not opening!"
+  },
+  {
+   "fieldname": "phrases_section",
+   "fieldtype": "Section Break",
+   "label": "Phrases and homework",
+   "description": "The tutor teaches two of these phrases at the end of the call, by the student's level. Without any, the tutor chooses."
+  },
+  {
+   "fieldname": "easy_phrases",
+   "fieldtype": "Small Text",
+   "label": "Phrases for Pre-A1 and A1",
+   "description": "One in each line. Such as: Can I have ..., please?"
+  },
+  {
+   "fieldname": "column_break_phrases",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "harder_phrases",
+   "fieldtype": "Small Text",
+   "label": "Phrases for A2 and B1",
+   "description": "One in each line. Such as: I would like ..., please."
+  },
+  {
+   "fieldname": "homework_section",
+   "fieldtype": "Section Break"
+  },
+  {
+   "fieldname": "writing_task",
+   "fieldtype": "Small Text",
+   "label": "Writing task",
+   "description": "What every student writes after this story, in 2 to 4 sentences. Leave it empty to give each student a task about their own call."
+  }
+ ],
+ "grid_page_length": 50,
+ "link_display_mode": "Search",
+ "links": [],
+ "modified": "2026-12-28 16:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "CS17 Portal",
+ "name": "CS17 English Scenario",
+ "naming_rule": "By fieldname",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "create": 1,
+   "delete": 1,
+   "email": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "System Manager",
+   "share": 1,
+   "write": 1
+  }
+ ],
+ "row_format": "Dynamic",
+ "rows_threshold_for_grid_search": 20,
+ "sort_field": "lesson",
+ "sort_order": "ASC",
+ "states": [],
+ "title_field": "title"
+}

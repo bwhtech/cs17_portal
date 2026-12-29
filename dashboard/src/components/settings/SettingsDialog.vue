@@ -40,6 +40,15 @@
 					</template>
 					Add students
 				</SettingsNavItem>
+				<SettingsNavItem v-if="isFaculty" value="english">
+					<template #prefix>
+						<span
+							class="lucide-phone size-4 shrink-0 text-ink-gray-6"
+							aria-hidden="true"
+						/>
+					</template>
+					English calls
+				</SettingsNavItem>
 			</SettingsNavGroup>
 		</SettingsSidebar>
 		<SettingsContent>
@@ -55,6 +64,9 @@
 			<SettingsPanel v-if="canAddStudents" value="students">
 				<StudentImport />
 			</SettingsPanel>
+			<SettingsPanel v-if="isFaculty" value="english">
+				<EnglishCallSettings />
+			</SettingsPanel>
 		</SettingsContent>
 	</SettingsDialog>
 
@@ -64,6 +76,7 @@
 			<PreferencesSettings />
 			<AISettings v-if="canEditAISettings" />
 			<StudentImport v-if="canAddStudents" />
+			<EnglishCallSettings v-if="isFaculty" />
 		</div>
 	</Dialog>
 </template>
@@ -82,6 +95,7 @@ import {
 	useCall,
 } from 'frappe-ui'
 import AISettings from '@/components/settings/AISettings.vue'
+import EnglishCallSettings from '@/components/settings/EnglishCallSettings.vue'
 import PreferencesSettings from '@/components/settings/PreferencesSettings.vue'
 import ProfileSettings from '@/components/settings/ProfileSettings.vue'
 import StudentImport from '@/components/settings/StudentImport.vue'
